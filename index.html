@@ -1009,7 +1009,7 @@
             <div class="form-row" style="align-items:flex-end;">
                 <div class="form-group">
                     <label>Select Set to Edit (<span id="set-card-count-badge">0/15</span> — min 10, max 15)</label>
-                    <select id="edit-target-set" onchange="renderCardEditorList()"></select>
+                    <select id="edit-target-set" onchange="cancelEditCard(); renderCardEditorList()"></select>
                 </div>
                 <button class="btn-secondary btn-sm" onclick="exportSetCSV()">⬇ Export CSV</button>
                 <label class="btn-secondary btn-sm" style="cursor:pointer; display:inline-block;">
@@ -1327,13 +1327,17 @@
                     const loaded = snap.data();
                     const localTime = localData?.updatedAt || 0;
                     const remoteTime = loaded?.updatedAt || 0;
-                    if (localData && localTime > remoteTime) {
-                        appData.settings = Object.assign({}, DEFAULT_DATA.settings, localData.settings || {});
+                    if (localData && localTime >= remoteTime) {
+                        appData.settings = Object.assign({}, DEFAULT_DATA.settings, loaded.settings || {}, localData.settings || {});
                         appData.sets = Object.assign({}, DEFAULT_DATA.sets, loaded.sets || {}, localData.sets || {});
-                        await saveAppData();
+                        if (localTime > remoteTime) await saveAppData();
                     } else {
                         appData.settings = Object.assign({}, DEFAULT_DATA.settings, loaded.settings || {});
                         appData.sets = Object.assign({}, DEFAULT_DATA.sets, localData?.sets || {}, loaded.sets || {});
+                        appData.updatedAt = remoteTime;
+                        try {
+                            localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(appData));
+                        } catch (e) {}
                     }
                 } else if (localData) {
                     appData.settings = Object.assign({}, DEFAULT_DATA.settings, localData.settings || {});
