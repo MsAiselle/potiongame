@@ -1,0 +1,2332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Unlucky 3: Curse of the Toxic Potion</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Luckiest+Guy&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --p1-color: #c084fc;
+            --p2-color: #38bdf8;
+            --gold: #fbbf24;
+            --danger: #ef4444;
+            --safe: #22c55e;
+            --ui-bg: rgba(15, 20, 32, 0.88);
+            --card-bg: #ffffff;
+            --font-scale: 1;
+        }
+
+        * { box-sizing: border-box; }
+
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            overflow: hidden; background: #0a0c12;
+            font-family: 'Fredoka', system-ui, -apple-system, sans-serif;
+            font-size: calc(16px * var(--font-scale));
+            color: #f8fafc;
+        }
+
+        #game-container {
+            width: 100vw; height: 100vh;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: flex-start;
+            padding: 8px 12px;
+            position: relative;
+            transition: background 0.4s ease;
+            overflow: hidden;
+        }
+
+        /* Contrast overlay for guaranteed text readability */
+        #game-container::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.28);
+            pointer-events: none;
+            z-index: 0;
+        }
+        #game-container > * { position: relative; z-index: 1; }
+
+        /* Curated Readable Background Themes */
+        .bg-midnight { background: radial-gradient(circle at top, #1e293b 0%, #0f172a 55%, #020617 100%); }
+        .bg-forest { background: linear-gradient(135deg, #064e3b 0%, #022c22 60%, #011812 100%); }
+        .bg-twilight { background: linear-gradient(160deg, #3b0764 0%, #1e1b4b 55%, #09061a 100%); }
+        .bg-crimson { background: radial-gradient(circle at center, #4c0519 0%, #1f0a12 65%, #090306 100%); }
+        .bg-ocean { background: linear-gradient(160deg, #0c4a6e 0%, #082f49 55%, #041522 100%); }
+        .bg-custom { background-size: cover !important; background-position: center !important; background-repeat: no-repeat !important; }
+
+        .hidden { display: none !important; }
+        .flex-center { display: flex; align-items: center; justify-content: center; flex-direction: column; }
+
+        /* Buttons */
+        button {
+            padding: 8px 16px;
+            font-size: 0.95rem;
+            cursor: pointer;
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 700;
+            background: #f8fafc;
+            color: #0f172a;
+            border: none;
+            border-radius: 8px;
+            transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.35);
+        }
+        button:hover { transform: translateY(-1px) scale(1.03); box-shadow: 0 0 12px rgba(255,255,255,0.45); }
+        button:active { transform: scale(0.98); }
+        .btn-sm { padding: 5px 10px; font-size: 0.82rem; }
+        .btn-gold { background: var(--gold); color: #111827; }
+        .btn-danger { background: var(--danger); color: #fff; }
+        .btn-success { background: var(--safe); color: #052e16; }
+        .btn-secondary { background: #334155; color: #f8fafc; border: 1px solid #475569; }
+
+        /* Top Bar */
+        .top-ui-bar {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 6px;
+            z-index: 50;
+            flex-shrink: 0;
+        }
+        .top-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+        .status-pill {
+            font-size: 0.75rem;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid #475569;
+            color: #cbd5e1;
+        }
+        .status-pill.firebase-ok { border-color: #22c55e; color: #86efac; }
+
+        #center-hud {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        #turn-indicator {
+            background: #f8fafc;
+            color: #0f172a;
+            padding: 5px 20px;
+            border-radius: 999px;
+            font-family: 'Luckiest Guy', 'Fredoka', sans-serif;
+            letter-spacing: 0.5px;
+            font-size: 1.15rem;
+            box-shadow: 0 0 20px rgba(251, 191, 36, 0.75);
+            text-align: center;
+        }
+
+        #timer-badge {
+            background: #0f172a;
+            color: var(--gold);
+            border: 2px solid var(--gold);
+            padding: 4px 12px;
+            border-radius: 999px;
+            font-weight: 700;
+            font-size: 1rem;
+        }
+        #timer-badge.urgent {
+            background: #7f1d1d;
+            color: #fecaca;
+            border-color: #ef4444;
+            animation: pulseUrgent 0.6s infinite alternate;
+        }
+        @keyframes pulseUrgent {
+            from { transform: scale(1); }
+            to { transform: scale(1.08); }
+        }
+
+        /* Scoreboard Bar */
+        #scoreboard-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid #475569;
+            border-radius: 999px;
+            padding: 4px 14px;
+            font-size: 0.85rem;
+            font-weight: 700;
+        }
+        .score-p1 { color: var(--p1-color); }
+        .score-p2 { color: var(--p2-color); }
+
+        /* Home Screen with Cute Animations */
+        #home-screen {
+            flex: 1;
+            width: 100%;
+            text-align: center;
+            text-shadow: 0 4px 18px rgba(0,0,0,0.85);
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+        .home-float-stage {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 24px;
+            margin-bottom: 14px;
+        }
+        .cute-bob {
+            width: 78px;
+            height: 78px;
+            animation: bobFloat 3s ease-in-out infinite;
+            filter: drop-shadow(0 8px 16px rgba(0,0,0,0.45));
+        }
+        .cute-bob.delay-1 { animation-delay: 0.6s; }
+        .cute-bob.delay-2 { animation-delay: 1.2s; }
+        @keyframes bobFloat {
+            0%, 100% { transform: translateY(0) rotate(-4deg); }
+            50% { transform: translateY(-14px) rotate(4deg); }
+        }
+        .sparkle-layer {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+        .floating-bubble {
+            position: absolute;
+            bottom: -40px;
+            border-radius: 50%;
+            background: rgba(192, 132, 252, 0.25);
+            border: 1px solid rgba(255,255,255,0.28);
+            animation: riseBubble linear infinite;
+        }
+        @keyframes riseBubble {
+            0% { transform: translateY(0) scale(0.8); opacity: 0; }
+            20% { opacity: 0.8; }
+            85% { opacity: 0.6; }
+            100% { transform: translateY(-88vh) scale(1.15); opacity: 0; }
+        }
+        .main-title {
+            font-family: 'Luckiest Guy', 'Fredoka', sans-serif;
+            font-size: clamp(2.8rem, 7vw, 5.2rem);
+            margin: 0;
+            color: #ffffff;
+            letter-spacing: 2px;
+            animation: titleGlow 2.8s ease-in-out infinite alternate;
+        }
+        @keyframes titleGlow {
+            from { text-shadow: 0 4px 18px rgba(0,0,0,0.85); }
+            to { text-shadow: 0 0 26px rgba(251, 191, 36, 0.65), 0 4px 18px rgba(0,0,0,0.85); }
+        }
+        .subtitle {
+            font-family: 'Fredoka', sans-serif;
+            font-size: clamp(1.2rem, 2.8vw, 2.1rem);
+            color: var(--gold);
+            margin: 6px 0 26px 0;
+        }
+
+        /* Cute Walking & Jumping Monsters on Homescreen */
+        .monster-track {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 10px;
+            height: 76px;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 2;
+        }
+        .cute-monster {
+            position: absolute;
+            bottom: 0;
+            width: 56px;
+            height: 56px;
+            filter: drop-shadow(0 6px 10px rgba(0,0,0,0.45));
+        }
+        .cute-monster svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        .monster-walk-right {
+            left: -70px;
+            animation: monsterWalkRight linear infinite;
+        }
+        .monster-walk-left {
+            right: -70px;
+            animation: monsterWalkLeft linear infinite;
+        }
+        .monster-hop {
+            animation: monsterHop 0.65s ease-in-out infinite alternate;
+        }
+        @keyframes monsterWalkRight {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(calc(100vw + 140px)); }
+        }
+        @keyframes monsterWalkLeft {
+            0% { transform: translateX(0) scaleX(-1); }
+            100% { transform: translateX(calc(-100vw - 140px)) scaleX(-1); }
+        }
+        @keyframes monsterHop {
+            0% { transform: translateY(0) scaleY(0.95) scaleX(1.04); }
+            100% { transform: translateY(-20px) scaleY(1.06) scaleX(0.96); }
+        }
+
+        /* Maximized Board Layout */
+        #setup-screen {
+            width: 100%;
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            justify-content: center;
+            align-items: stretch;
+            gap: 10px;
+            margin-bottom: 6px;
+        }
+
+        .player-col {
+            flex: 1;
+            min-width: 0;
+            height: 100%;
+            background: var(--ui-bg);
+            padding: 10px;
+            border: 3px solid #475569;
+            border-radius: 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.55);
+            transition: all 0.3s ease;
+            overflow: hidden;
+        }
+        .p1-border { border-color: var(--p1-color); }
+        .p2-border { border-color: var(--p2-color); }
+
+        .active-target {
+            background: rgba(248, 250, 252, 0.96) !important;
+            box-shadow: 0 0 28px rgba(255,255,255,0.65);
+            pointer-events: auto !important;
+        }
+        .active-target .team-name-display { color: #0f172a !important; text-shadow: none; }
+        .active-target .col-sublabel { color: #334155 !important; }
+
+        .inactive-side { opacity: 0.55; filter: grayscale(0.55); pointer-events: none; }
+        .eliminated-visual { border-color: var(--danger) !important; }
+
+        .team-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+        .team-name-display {
+            font-family: 'Luckiest Guy', 'Fredoka', sans-serif;
+            font-size: 1.5rem;
+            letter-spacing: 0.6px;
+            margin: 0;
+            text-shadow: 0 2px 6px rgba(0,0,0,0.7);
+        }
+        .col-sublabel { font-size: 0.78rem; color: #cbd5e1; margin-bottom: 4px; flex-shrink: 0; }
+
+        .status-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            flex-shrink: 0;
+            margin: 2px 0;
+        }
+        .clover-bar {
+            display: flex;
+            gap: 4px;
+            min-height: 28px;
+            align-items: center;
+        }
+        .clover-svg { width: 26px; height: 26px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5)); }
+        .shield-badge {
+            font-size: 0.78rem;
+            background: #fef08a;
+            color: #713f12;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-weight: 700;
+            border: 1px solid #eab308;
+        }
+
+        .poison-dock {
+            display: flex;
+            gap: 8px;
+            min-height: 52px;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            flex-shrink: 0;
+        }
+        .poison-token {
+            width: 48px; height: 48px;
+            cursor: pointer;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.12);
+            border: 2px solid transparent;
+            padding: 4px;
+            display: flex; align-items: center; justify-content: center;
+            transition: transform 0.2s, border 0.2s, box-shadow 0.2s;
+        }
+        .poison-token svg { width: 100%; height: 100%; }
+        .selected-poison {
+            border: 3px solid var(--gold) !important;
+            box-shadow: 0 0 14px var(--gold);
+            transform: scale(1.12);
+        }
+
+        /* Maximized Card Grid */
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            grid-auto-rows: minmax(82px, 1fr);
+            gap: 8px;
+            width: 100%;
+            flex: 1;
+            min-height: 0;
+            margin: 6px 0;
+            overflow-y: auto;
+            padding: 2px;
+            align-content: stretch;
+        }
+        .card-slot {
+            width: 100%;
+            height: 100%;
+            min-height: 78px;
+            background: var(--card-bg);
+            border-radius: 10px;
+            border: 2px solid #64748b;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 4px;
+            text-align: center;
+            overflow: hidden;
+            cursor: pointer;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.35);
+            transition: transform 0.14s ease, box-shadow 0.14s ease;
+        }
+        .card-slot:hover { transform: scale(1.03); box-shadow: 0 6px 14px rgba(0,0,0,0.45); }
+
+        .card-img { width: 92%; max-height: 62%; object-fit: contain; pointer-events: none; }
+        .card-img.full-img { max-height: 88%; }
+        .card-word {
+            color: #0f172a;
+            font-weight: 700;
+            font-size: 0.9rem;
+            line-height: 1.15;
+            word-break: break-word;
+            margin-top: 2px;
+        }
+        .card-word.word-only { font-size: 1.08rem; margin-top: 0; }
+
+        .tts-btn {
+            position: absolute;
+            top: 3px;
+            right: 3px;
+            width: 24px;
+            height: 24px;
+            padding: 0;
+            border-radius: 50%;
+            background: rgba(15, 23, 42, 0.78);
+            color: #fff;
+            font-size: 0.72rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 6;
+            box-shadow: none;
+        }
+        .tts-btn:hover { background: #0f172a; transform: scale(1.1); }
+
+        .poison-overlay {
+            position: absolute; inset: 0;
+            background: rgba(239, 68, 68, 0.76);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            z-index: 10; pointer-events: none;
+            color: #fff;
+            font-weight: 700;
+            font-size: 0.75rem;
+        }
+        .poison-overlay svg { width: 52%; height: 52%; filter: drop-shadow(0 2px 6px rgba(0,0,0,0.6)); }
+
+        .antidote-overlay {
+            position: absolute; inset: 0;
+            background: rgba(234, 179, 8, 0.85);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            z-index: 10; pointer-events: none;
+            color: #422006;
+            font-weight: 700;
+            font-size: 0.72rem;
+        }
+        .antidote-overlay svg { width: 52%; height: 52%; }
+
+        .safe-overlay {
+            position: absolute; inset: 0;
+            background: rgba(34, 197, 94, 0.93);
+            color: #052e16;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            font-family: 'Luckiest Guy', 'Fredoka', sans-serif;
+            font-size: 1.15rem;
+            z-index: 11;
+        }
+
+        .teacher-peek-badge {
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            font-size: 0.7rem;
+            padding: 2px 5px;
+            border-radius: 6px;
+            font-weight: 700;
+            z-index: 15;
+            pointer-events: none;
+        }
+        .peek-poison { background: #dc2626; color: #fff; }
+        .peek-antidote { background: #eab308; color: #111827; }
+
+        /* Flip Animations & Juice */
+        @keyframes flipCardIn {
+            0% { transform: perspective(700px) rotateY(90deg) scale(0.92); opacity: 0.4; }
+            100% { transform: perspective(700px) rotateY(0deg) scale(1); opacity: 1; }
+        }
+        .flip-anim { animation: flipCardIn 0.36s ease-out; }
+
+        @keyframes screenShake {
+            0%, 100% { transform: translateX(0); }
+            18% { transform: translateX(-10px); }
+            36% { transform: translateX(10px); }
+            54% { transform: translateX(-8px); }
+            72% { transform: translateX(8px); }
+            90% { transform: translateX(-4px); }
+        }
+        .shake-hit { animation: screenShake 0.45s ease-in-out; }
+
+        #confetti-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 3500;
+        }
+
+        /* Modals (Always stay inside Fullscreen!) */
+        .modal-backdrop {
+            position: fixed; inset: 0;
+            background: rgba(2, 6, 23, 0.9);
+            z-index: 2000;
+            display: flex; align-items: center; justify-content: center;
+            padding: 16px;
+        }
+        .modal-box {
+            background: #1e293b;
+            border: 2px solid #475569;
+            border-radius: 16px;
+            padding: 18px;
+            color: #f8fafc;
+            width: 100%;
+            max-width: 860px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.8);
+        }
+        .modal-box h3 {
+            margin: 0 0 10px 0;
+            font-family: 'Luckiest Guy', 'Fredoka', sans-serif;
+            letter-spacing: 0.6px;
+            color: var(--gold);
+            font-size: 1.45rem;
+        }
+
+        .zoom-card {
+            width: 300px; min-height: 320px;
+            border: 8px solid #fff;
+            border-radius: 16px;
+            background: #fff;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            padding: 14px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .zoom-card img { max-width: 100%; max-height: 210px; object-fit: contain; }
+        .zoom-word { color: #0f172a; font-size: 1.9rem; font-weight: 700; margin-top: 8px; }
+
+        .enlarge-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+            width: 92vw;
+            max-width: 1120px;
+            max-height: 75vh;
+            overflow-y: auto;
+        }
+        .enlarge-item {
+            background: #fff;
+            border-radius: 10px;
+            padding: 8px;
+            min-height: 110px;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            color: #0f172a;
+            font-weight: 700;
+            text-align: center;
+        }
+        .enlarge-item img { max-width: 100%; max-height: 100px; object-fit: contain; }
+
+        /* Forms & Tabs */
+        .tabs {
+            display: flex; gap: 6px; margin-bottom: 12px;
+            border-bottom: 1px solid #334155; padding-bottom: 8px; flex-wrap: wrap;
+        }
+        .tab-btn { background: #334155; color: #f8fafc; font-size: 0.88rem; padding: 6px 12px; }
+        .tab-btn.active { background: var(--gold); color: #111827; }
+
+        .form-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+        .form-group { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 180px; }
+        .form-group label { font-size: 0.82rem; color: #cbd5e1; font-weight: 600; }
+        input[type="text"], input[type="number"], input[type="password"], select, textarea {
+            background: #0f172a;
+            color: #f8fafc;
+            border: 1px solid #475569;
+            border-radius: 8px;
+            padding: 8px 10px;
+            font-size: 0.92rem;
+            font-family: inherit;
+        }
+        input[type="file"] { font-size: 0.82rem; color: #cbd5e1; }
+
+        .toggle-card {
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 10px;
+            padding: 10px 12px;
+            margin-bottom: 10px;
+        }
+        .toggle-card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            font-weight: 700;
+            color: #f8fafc;
+        }
+        .toggle-card-desc {
+            font-size: 0.8rem;
+            color: #94a3b8;
+            margin-top: 4px;
+            line-height: 1.35;
+        }
+        .switch-label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            color: var(--gold);
+        }
+
+        .item-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 8px;
+            max-height: 260px;
+            overflow-y: auto;
+            padding: 8px;
+            background: #0f172a;
+            border-radius: 10px;
+            border: 1px solid #334155;
+        }
+        .item-card {
+            background: #1e293b;
+            border: 1px solid #475569;
+            border-radius: 8px;
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            text-align: center;
+        }
+        .item-card img { width: 58px; height: 58px; object-fit: contain; background: #fff; border-radius: 6px; }
+
+        @media (max-width: 980px) {
+            #game-container { overflow-y: auto; height: auto; min-height: 100vh; }
+            #setup-screen { flex-direction: column; flex: none; }
+            .player-col { height: auto; }
+            .enlarge-grid { grid-template-columns: repeat(2, 1fr); }
+            .card-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        }
+    </style>
+</head>
+<body>
+
+<canvas id="confetti-canvas"></canvas>
+
+<div id="game-container" class="bg-midnight">
+    <!-- Persistent Top Bar -->
+    <div class="top-ui-bar">
+        <div class="top-group">
+            <button id="btn-sound" class="btn-secondary btn-sm" onclick="toggleSound()">🔊 Sound: ON</button>
+            <button class="btn-secondary btn-sm" onclick="openSettingsModal()">⚙ Setup & Sets</button>
+            <button id="btn-teacher-mode" class="btn-secondary btn-sm hidden" onclick="toggleTeacherMode()">🔒 Teacher View</button>
+            <span id="storage-status" class="status-pill">Local Save</span>
+        </div>
+
+        <div id="center-hud">
+            <div id="scoreboard-bar" class="hidden">
+                <span class="score-p1"><span id="sb-p1-name">Team One</span>: <span id="sb-p1-wins">0</span></span>
+                <span style="color:#94a3b8;">|</span>
+                <span id="sb-series-label" style="color:var(--gold);">Bo3</span>
+                <span style="color:#94a3b8;">|</span>
+                <span class="score-p2"><span id="sb-p2-name">Team Two</span>: <span id="sb-p2-wins">0</span></span>
+            </div>
+            <div id="turn-indicator" class="hidden"></div>
+            <div id="timer-badge" class="hidden">⏱ 15s</div>
+        </div>
+
+        <div class="top-group">
+            <button class="btn-secondary btn-sm" onclick="toggleFS()">⛶ Fullscreen</button>
+        </div>
+    </div>
+
+    <!-- Home Screen with Cute Animation -->
+    <div id="home-screen" class="flex-center">
+        <div class="sparkle-layer" id="sparkle-layer"></div>
+        <div class="monster-track" id="monster-track"></div>
+        <div class="home-float-stage" id="home-float-stage"></div>
+        <h1 class="main-title">The Unlucky 3</h1>
+        <h2 class="subtitle">Curse of the Toxic Potion</h2>
+        <div style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center;">
+            <button class="btn-gold" style="font-size:1.15rem; padding:12px 24px;" onclick="openSettingsModal('tab-general', true)">⚙ Pre-Game Setup</button>
+            <button class="btn-success" style="font-size:1.15rem; padding:12px 24px;" onclick="startGame()">▶ Start Game</button>
+        </div>
+    </div>
+
+    <!-- Game Board -->
+    <div id="setup-screen" class="hidden">
+        <!-- Team 1 -->
+        <div id="p1-col" class="player-col p1-border">
+            <div class="team-header">
+                <h2 id="p1-title" class="team-name-display" style="color:var(--p1-color)">Team One</h2>
+                <button class="btn-secondary btn-sm" onclick="openSettingsModal()" title="Edit Team Name">✎</button>
+            </div>
+            <div id="p1-set-label" class="col-sublabel"></div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:center; flex-shrink:0;">
+                <button id="p1-assign-btn" class="btn-sm" onclick="assignCards(1)">Assign Cards</button>
+                <button id="p1-enlarge-btn" class="hidden btn-sm" onclick="enlargeAll(1)">Enlarge All</button>
+                <button id="p1-random-btn" class="hidden btn-sm btn-gold" onclick="randomizePotions(1)">🎲 Hide Randomly</button>
+            </div>
+            <div class="status-row">
+                <div id="p1-clovers" class="clover-bar"></div>
+                <span id="p1-shield-badge" class="shield-badge hidden">🛡 Shield</span>
+            </div>
+            <div id="p1-poison-dock" class="poison-dock"></div>
+            <div id="p1-grid" class="card-grid"></div>
+            <button id="p1-finish-btn" class="hidden btn-success btn-sm" onclick="lockIndividualPoison(1)">Finish Hiding</button>
+        </div>
+
+        <!-- Team 2 -->
+        <div id="p2-col" class="player-col p2-border">
+            <div class="team-header">
+                <h2 id="p2-title" class="team-name-display" style="color:var(--p2-color)">Team Two</h2>
+                <button class="btn-secondary btn-sm" onclick="openSettingsModal()" title="Edit Team Name">✎</button>
+            </div>
+            <div id="p2-set-label" class="col-sublabel"></div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:center; flex-shrink:0;">
+                <button id="p2-assign-btn" class="btn-sm" onclick="assignCards(2)">Assign Cards</button>
+                <button id="p2-enlarge-btn" class="hidden btn-sm" onclick="enlargeAll(2)">Enlarge All</button>
+                <button id="p2-random-btn" class="hidden btn-sm btn-gold" onclick="randomizePotions(2)">🎲 Hide Randomly</button>
+            </div>
+            <div class="status-row">
+                <div id="p2-clovers" class="clover-bar"></div>
+                <span id="p2-shield-badge" class="shield-badge hidden">🛡 Shield</span>
+            </div>
+            <div id="p2-poison-dock" class="poison-dock"></div>
+            <div id="p2-grid" class="card-grid"></div>
+            <button id="p2-finish-btn" class="hidden btn-success btn-sm" onclick="lockIndividualPoison(2)">Finish Hiding</button>
+        </div>
+    </div>
+
+    <!-- Bottom Controls -->
+    <div id="control-bar" class="hidden" style="text-align:center; flex-shrink:0;">
+        <button id="btn-reveal-poison" class="hidden btn-gold btn-sm" onclick="initPoisonPhase()">Hide Toxic Potions</button>
+        <button id="btn-start-survival" class="hidden btn-success btn-sm" onclick="initSurvivalPhase()">Will You Survive This Round?</button>
+        <div id="end-buttons" class="hidden" style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+            <button class="btn-gold btn-sm" onclick="resetBoard(false)">Next Round</button>
+            <button class="btn-secondary btn-sm" onclick="resetBoard(true)">Reset Series Score</button>
+            <button class="btn-secondary btn-sm" onclick="openSettingsModal()">Setup & Sets</button>
+        </div>
+    </div>
+</div>
+
+<!-- Card Zoom / Flip / Enlarge Modal -->
+<div id="modal-overlay" class="modal-backdrop hidden">
+    <div class="flex-center" style="gap:12px;">
+        <div id="modal-content" class="flex-center"></div>
+        <div id="prompt-box" class="hidden" style="background:#0f172a; border:1px solid var(--gold); border-radius:10px; padding:10px 14px; text-align:center; max-width:340px;">
+            <div id="prompt-text" style="font-size:0.95rem; color:#fef08a; margin-bottom:8px;"></div>
+            <div style="display:flex; gap:8px; justify-content:center;">
+                <button class="btn-success btn-sm" id="btn-prompt-correct">✓ Correct</button>
+                <button class="btn-danger btn-sm" id="btn-prompt-wrong">✗ Wrong</button>
+            </div>
+        </div>
+        <div id="modal-btns" style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
+            <button id="btn-modal-tts" class="btn-secondary btn-sm">🔊 Read Aloud</button>
+            <button id="btn-confirm-flip" class="btn-danger">Flip Card</button>
+            <button id="btn-modal-ok" class="hidden btn-success">OK</button>
+        </div>
+    </div>
+</div>
+
+<!-- In-App Alert / Confirm / PIN Modal (Never exits fullscreen!) -->
+<div id="alert-modal" class="modal-backdrop hidden" style="z-index: 3200;">
+    <div class="modal-box" style="max-width:420px; text-align:center;">
+        <h3 id="alert-title">Notice</h3>
+        <p id="alert-message" style="font-size:1rem; line-height:1.4; margin: 8px 0 14px 0;"></p>
+        <div id="alert-input-wrap" class="hidden" style="margin-bottom:14px;">
+            <input type="password" id="alert-input" placeholder="Enter PIN" style="text-align:center; width:160px;">
+        </div>
+        <div id="alert-buttons" style="display:flex; gap:10px; justify-content:center;">
+            <button class="btn-gold" onclick="closeAlert()">OK</button>
+        </div>
+    </div>
+</div>
+
+<!-- Pre-Game Setup, Powerups, Options & Sets Modal -->
+<div id="settings-modal" class="modal-backdrop hidden" style="z-index: 2600;">
+    <div class="modal-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+            <h3 style="margin:0;">Pre-Game Setup, Powerups & Sets</h3>
+            <div style="display:flex; gap:6px;">
+                <button class="btn-success btn-sm" id="btn-save-and-start" onclick="saveAndStartGame()">▶ Save & Start Game</button>
+                <button class="btn-danger btn-sm" onclick="closeSettingsModal()">✕ Close</button>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('tab-general', this)">General</button>
+            <button class="tab-btn" onclick="switchTab('tab-powerups', this)">Powerups & Teacher Tools</button>
+            <button class="tab-btn" onclick="switchTab('tab-sets', this)">Saved Sets</button>
+            <button class="tab-btn" onclick="switchTab('tab-cards', this)">Edit Words & Images</button>
+        </div>
+
+        <!-- TAB: GENERAL -->
+        <div id="tab-general">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Team 1 Name</label>
+                    <input type="text" id="set-p1-name" oninput="updateSetting('p1Name', this.value)">
+                </div>
+                <div class="form-group">
+                    <label>Team 2 Name</label>
+                    <input type="text" id="set-p2-name" oninput="updateSetting('p2Name', this.value)">
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Toxic Potions (Clover lives match automatically)</label>
+                    <select id="set-potion-count" onchange="updateSetting('potionCount', parseInt(this.value, 10))">
+                        <option value="1">1 Potion = 1 Clover Life</option>
+                        <option value="2">2 Potions = 2 Clover Lives</option>
+                        <option value="3">3 Potions = 3 Clover Lives</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Card Display Mode</label>
+                    <select id="set-display-mode" onchange="updateSetting('displayMode', this.value)">
+                        <option value="both">Words & Images</option>
+                        <option value="word">Words Only</option>
+                        <option value="image">Images Only</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Background Theme</label>
+                    <select id="set-background" onchange="updateSetting('background', this.value)">
+                        <option value="bg-midnight">Midnight Slate</option>
+                        <option value="bg-forest">Emerald Forest</option>
+                        <option value="bg-twilight">Royal Twilight</option>
+                        <option value="bg-crimson">Dark Crimson</option>
+                        <option value="bg-ocean">Deep Ocean</option>
+                        <option value="bg-custom">Custom Uploaded Background</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Upload Preferred Background</label>
+                    <input type="file" id="bg-upload-input" accept="image/*" onchange="uploadCustomBackground(this)">
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Set Mode</label>
+                    <select id="set-share-mode" onchange="updateSetting('shareMode', this.value)">
+                        <option value="separate">Different Sets for Team 1 & Team 2</option>
+                        <option value="same">Same Set for Both Teams</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Font Size (<span id="font-size-val">100%</span>)</label>
+                    <input type="range" id="set-font-scale" min="0.85" max="1.3" step="0.05" value="1" oninput="updateSetting('fontScale', parseFloat(this.value))">
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Series Mode</label>
+                    <select id="set-series-mode" onchange="updateSetting('seriesMode', this.value)">
+                        <option value="bo3">Best of 3 Series (First to 2 Wins)</option>
+                        <option value="single">Single Round</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Accessibility & Audio</label>
+                    <div style="display:flex; gap:14px; flex-wrap:wrap; padding-top:6px;">
+                        <label class="switch-label"><input type="checkbox" id="set-colorblind" onchange="updateSetting('colorblindMode', this.checked)"> Colorblind Icons (☠ / ✓)</label>
+                        <label class="switch-label"><input type="checkbox" id="set-tts" onchange="updateSetting('ttsEnabled', this.checked)"> Text-to-Speech (Read Aloud)</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: POWERUPS & TEACHER TOOLS -->
+        <div id="tab-powerups" class="hidden">
+            <h4 style="margin:0 0 8px 0; color:#bae6fd;">Powerups (Optional)</h4>
+
+            <div class="toggle-card">
+                <div class="toggle-card-head">
+                    <span>🧪 The "Golden Antidote" (1 per team)</span>
+                    <label class="switch-label"><input type="checkbox" id="set-pu-antidote" onchange="updateSetting('enableAntidote', this.checked)"> Enable</label>
+                </div>
+                <div class="toggle-card-desc">
+                    Each team hides <strong>1 Golden Antidote</strong> on their own board alongside their toxic potions. When the opponent flips it, they immediately <strong>regain 1 lost clover life</strong> — or if they already have full lives, they gain a <strong>Shield</strong> that blocks the next toxic potion hit.
+                </div>
+            </div>
+
+            <div class="toggle-card">
+                <div class="toggle-card-head">
+                    <span>⏱ Steal / Bluff Timer</span>
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <select id="set-timer-sec" onchange="updateSetting('timerSeconds', parseInt(this.value, 10))" style="padding:4px 8px; font-size:0.85rem;">
+                            <option value="10">10 sec</option>
+                            <option value="15">15 sec</option>
+                            <option value="20">20 sec</option>
+                            <option value="30">30 sec</option>
+                        </select>
+                        <label class="switch-label"><input type="checkbox" id="set-pu-timer" onchange="updateSetting('enableTimer', this.checked)"> Enable</label>
+                    </div>
+                </div>
+                <div class="toggle-card-desc">
+                    Starts a countdown timer on every turn during the survival round. If a team fails to pick a card before time runs out, a <strong>random unflipped card is automatically chosen</strong> (or the turn is stolen with high-stakes pressure!).
+                </div>
+            </div>
+
+            <h4 style="margin:14px 0 8px 0; color:#bae6fd;">Teacher Tools (Optional)</h4>
+
+            <div class="toggle-card">
+                <div class="toggle-card-head">
+                    <span>🔒 Teacher / Answer Mode (PIN-Protected)</span>
+                    <div style="display:flex; align-items:center; gap:8px;">
+                        <input type="text" id="set-teacher-pin" placeholder="PIN (e.g. 1234)" maxlength="8" style="width:110px; padding:4px 8px; font-size:0.85rem;" oninput="updateSetting('teacherPin', this.value)">
+                        <label class="switch-label"><input type="checkbox" id="set-tt-teacher" onchange="updateSetting('enableTeacherMode', this.checked)"> Enable</label>
+                    </div>
+                </div>
+                <div class="toggle-card-desc">
+                    Adds a PIN-protected <strong>Teacher View</strong> button to the top bar. When unlocked, the teacher can discreetly see small corner badges showing where Toxic Potions (and Golden Antidotes) are hidden without resetting the board. Default PIN: <strong>1234</strong>.
+                </div>
+            </div>
+
+            <div class="toggle-card">
+                <div class="toggle-card-head">
+                    <span>❓ Question / Prompt Pop-Up on Safe Cards</span>
+                    <label class="switch-label"><input type="checkbox" id="set-tt-prompt" onchange="updateSetting('enablePromptPopup', this.checked)"> Enable</label>
+                </div>
+                <div class="toggle-card-desc">
+                    Whenever a team flips a <strong>Safe card</strong>, a classroom challenge prompt appears (e.g., read it aloud, define it, spell it, or use it in a sentence). The host clicks <strong>✓ Correct</strong> to stay safe or <strong>✗ Wrong</strong> to lose a turn/clover challenge point.
+                </div>
+                <div style="margin-top:8px;">
+                    <label style="font-size:0.8rem; color:#cbd5e1;">Custom Prompt Instruction:</label>
+                    <input type="text" id="set-prompt-text" style="width:100%; margin-top:4px;" oninput="updateSetting('promptText', this.value)">
+                </div>
+            </div>
+
+            <div class="toggle-card">
+                <div class="toggle-card-head">
+                    <span>🎲 Random Potion Placement Button</span>
+                    <label class="switch-label"><input type="checkbox" id="set-tt-random" onchange="updateSetting('enableRandomPlacement', this.checked)"> Enable</label>
+                </div>
+                <div class="toggle-card-desc">
+                    Shows a <strong>🎲 Hide Randomly</strong> button during the hiding phase for each team. Clicking it instantly hides all toxic potions (and the Golden Antidote if enabled) on random cards to speed up setup.
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: SAVED SETS -->
+        <div id="tab-sets" class="hidden">
+            <div class="form-row">
+                <div class="form-group">
+                    <label id="label-set-p1">Active Set for Team 1</label>
+                    <select id="select-set-p1" onchange="assignActiveSet(1, this.value)"></select>
+                </div>
+                <div class="form-group" id="set-p2-wrapper">
+                    <label>Active Set for Team 2</label>
+                    <select id="select-set-p2" onchange="assignActiveSet(2, this.value)"></select>
+                </div>
+            </div>
+
+            <div class="form-row" style="background:#0f172a; padding:12px; border-radius:10px; border:1px solid #334155; align-items:flex-end;">
+                <div class="form-group">
+                    <label>New Set Name</label>
+                    <input type="text" id="new-set-name" placeholder="e.g., Science Vocabulary">
+                </div>
+                <button class="btn-success btn-sm" onclick="createNewSet()">+ Create Set</button>
+                <button class="btn-danger btn-sm" onclick="confirmDeleteSet()">Delete Team 1 Set</button>
+            </div>
+            <p style="font-size:0.84rem; color:#94a3b8; margin:6px 0 0 0;">
+                Each set requires a <strong>minimum of 10 cards</strong> and a <strong>maximum of 15 cards</strong> before starting a game.
+            </p>
+        </div>
+
+        <!-- TAB: EDIT WORDS & IMAGES -->
+        <div id="tab-cards" class="hidden">
+            <div class="form-row" style="align-items:flex-end;">
+                <div class="form-group">
+                    <label>Select Set to Edit (<span id="set-card-count-badge">0/15</span> — min 10, max 15)</label>
+                    <select id="edit-target-set" onchange="renderCardEditorList()"></select>
+                </div>
+                <button class="btn-secondary btn-sm" onclick="exportSetCSV()">⬇ Export CSV</button>
+                <label class="btn-secondary btn-sm" style="cursor:pointer; display:inline-block;">
+                    ⬆ Import CSV
+                    <input type="file" accept=".csv,.txt" style="display:none;" onchange="importSetCSV(this)">
+                </label>
+            </div>
+
+            <div style="background:#0f172a; padding:10px; border-radius:10px; border:1px solid #334155; margin-bottom:10px;">
+                <div class="form-row" style="margin-bottom:6px;">
+                    <div class="form-group">
+                        <label>Word / Text</label>
+                        <input type="text" id="card-word-input" placeholder="e.g., Knight">
+                    </div>
+                    <div class="form-group">
+                        <label>Image URL (optional)</label>
+                        <input type="text" id="card-img-url-input" placeholder="https://...">
+                    </div>
+                </div>
+                <div class="form-row" style="margin-bottom:0; align-items:flex-end;">
+                    <div class="form-group">
+                        <label>Or Upload Image File</label>
+                        <input type="file" id="card-img-file-input" accept="image/*">
+                    </div>
+                    <div style="display:flex; gap:6px;">
+                        <button class="btn-success btn-sm" onclick="saveCardItem()">+ Save Card</button>
+                        <button class="btn-secondary btn-sm hidden" id="btn-cancel-edit" onclick="cancelEditCard()">Cancel</button>
+                    </div>
+                </div>
+            </div>
+
+            <div style="background:#0f172a; padding:10px; border-radius:10px; border:1px solid #334155; margin-bottom:10px;">
+                <label style="font-size:0.8rem; color:#cbd5e1;">Bulk Add Words (one per line or comma-separated, max 15 total per set):</label>
+                <div style="display:flex; gap:8px; margin-top:4px;">
+                    <textarea id="bulk-words-input" rows="2" style="flex:1;" placeholder="cat, dog, bird..."></textarea>
+                    <button class="btn-gold btn-sm" onclick="bulkAddWords()">Bulk Add</button>
+                </div>
+            </div>
+
+            <div id="card-editor-list" class="item-list"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Firebase SDK (Module connected to window._fb) -->
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBw_dntE_2vQSAt9UutHvaV5Y0uFrR0QlM",
+      authDomain: "potion-game-16470.firebaseapp.com",
+      projectId: "potion-game-16470",
+      storageBucket: "potion-game-16470.firebasestorage.app",
+      messagingSenderId: "189679242121",
+      appId: "1:189679242121:web:7dde510cd9823ed6056f58"
+    };
+
+    try {
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        window._fb = { db, doc, getDoc, setDoc };
+        if (typeof window.onFirebaseReady === 'function') window.onFirebaseReady();
+    } catch (e) {
+        console.warn("Firebase init failed, using localStorage:", e);
+    }
+</script>
+
+<script>
+    const FIRESTORE_DOC_PATH = { collection: 'unlucky3_games', doc: 'default_classroom' };
+    const LOCAL_STORAGE_KEY = 'unlucky3_standalone_v2';
+    const MIN_SET_CARDS = 10;
+    const MAX_SET_CARDS = 15;
+
+    /********************************************************************
+     * INLINE SVG ASSETS (Zero external image files required)
+     ********************************************************************/
+    const POISON_SVG = `
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="25" y="6" width="14" height="8" rx="2" fill="#a16207"/>
+            <path d="M24 14h16v8l13 21c3.5 5.6-.5 13-7.1 13H18.1c-6.6 0-10.6-7.4-7.1-13l13-21v-8z" fill="#1e293b" stroke="#f8fafc" stroke-width="2.5"/>
+            <path d="M16 42l7-10h18l7 10c2.2 3.2-.1 8-4.2 8H20.2c-4.1 0-6.4-4.8-4.2-8z" fill="#22c55e"/>
+            <circle cx="27" cy="40" r="3" fill="#bbf7d0"/>
+            <circle cx="38" cy="44" r="2.2" fill="#bbf7d0"/>
+            <path d="M27 29h10l-1.5 3h-7L27 29z" fill="#e2e8f0"/>
+        </svg>`;
+
+    const ANTIDOTE_SVG = `
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="25" y="6" width="14" height="8" rx="2" fill="#78350f"/>
+            <path d="M24 14h16v8l13 21c3.5 5.6-.5 13-7.1 13H18.1c-6.6 0-10.6-7.4-7.1-13l13-21v-8z" fill="#1e293b" stroke="#fef08a" stroke-width="2.5"/>
+            <path d="M16 42l7-10h18l7 10c2.2 3.2-.1 8-4.2 8H20.2c-4.1 0-6.4-4.8-4.2-8z" fill="#fbbf24"/>
+            <path d="M32 34v12M26 40h12" stroke="#713f12" stroke-width="3.5" stroke-linecap="round"/>
+        </svg>`;
+
+    const CLOVER_SVG = `
+        <svg class="clover-svg" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+            <path d="M32 34v22" stroke="#15803d" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="24" cy="22" r="10" fill="#22c55e"/>
+            <circle cx="40" cy="22" r="10" fill="#22c55e"/>
+            <circle cx="24" cy="36" r="10" fill="#16a34a"/>
+            <circle cx="40" cy="36" r="10" fill="#16a34a"/>
+            <circle cx="32" cy="29" r="5" fill="#4ade80"/>
+        </svg>`;
+
+    /********************************************************************
+     * HOME SCREEN CUTE ANIMATIONS
+     ********************************************************************/
+    function initHomeAnimations() {
+        const stage = document.getElementById('home-float-stage');
+        stage.innerHTML = `
+            <div class="cute-bob">${POISON_SVG}</div>
+            <div class="cute-bob delay-1" style="width:90px; height:90px;">${CLOVER_SVG.replace('class="clover-svg"', 'style="width:100%;height:100%;"')}</div>
+            <div class="cute-bob delay-2">${ANTIDOTE_SVG}</div>
+        `;
+        const layer = document.getElementById('sparkle-layer');
+        layer.innerHTML = '';
+        for (let i = 0; i < 14; i++) {
+            const b = document.createElement('div');
+            b.className = 'floating-bubble';
+            const size = 14 + Math.random() * 28;
+            b.style.width = `${size}px`;
+            b.style.height = `${size}px`;
+            b.style.left = `${Math.random() * 96}%`;
+            b.style.animationDuration = `${6 + Math.random() * 7}s`;
+            b.style.animationDelay = `${Math.random() * 6}s`;
+            if (i % 3 === 0) b.style.background = 'rgba(34, 197, 94, 0.25)';
+            else if (i % 3 === 1) b.style.background = 'rgba(251, 191, 36, 0.25)';
+            layer.appendChild(b);
+        }
+        const monsterTrack = document.getElementById('monster-track');
+        if (monsterTrack) {
+            const makeMonsterSvg = (bodyColor, bellyColor, eyeColor) => `
+                <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M16 14 L12 6 L22 12 Z" fill="${bodyColor}"/>
+                    <path d="M48 14 L52 6 L42 12 Z" fill="${bodyColor}"/>
+                    <rect x="12" y="14" width="40" height="36" rx="18" fill="${bodyColor}"/>
+                    <ellipse cx="32" cy="39" rx="11" ry="8" fill="${bellyColor}" opacity="0.85"/>
+                    <circle cx="24" cy="28" r="5" fill="#fff"/>
+                    <circle cx="40" cy="28" r="5" fill="#fff"/>
+                    <circle cx="25.5" cy="28" r="2.5" fill="${eyeColor}"/>
+                    <circle cx="41.5" cy="28" r="2.5" fill="${eyeColor}"/>
+                    <path d="M26 37 Q32 42 38 37" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+                    <rect x="18" y="48" width="9" height="8" rx="4" fill="${bodyColor}"/>
+                    <rect x="37" y="48" width="9" height="8" rx="4" fill="${bodyColor}"/>
+                </svg>`;
+            const monsters = [
+                { body: '#c084fc', belly: '#f3e8ff', eye: '#0f172a', dir: 'monster-walk-right', dur: '11s', delay: '0s', hop: '0.55s' },
+                { body: '#38bdf8', belly: '#e0f2fe', eye: '#0f172a', dir: 'monster-walk-left',  dur: '13s', delay: '1.5s', hop: '0.68s' },
+                { body: '#4ade80', belly: '#dcfce7', eye: '#0f172a', dir: 'monster-walk-right', dur: '15s', delay: '3.5s', hop: '0.5s' },
+                { body: '#fbbf24', belly: '#fef9c3', eye: '#0f172a', dir: 'monster-walk-left',  dur: '10s', delay: '5s', hop: '0.62s' }
+            ];
+            monsterTrack.innerHTML = monsters.map(m => `
+                <div class="cute-monster ${m.dir}" style="animation-duration:${m.dur}; animation-delay:${m.delay};">
+                    <div class="monster-hop" style="animation-duration:${m.hop};">
+                        ${makeMonsterSvg(m.body, m.belly, m.eye)}
+                    </div>
+                </div>`).join('');
+        }
+    }
+
+    /********************************************************************
+     * WEB AUDIO & TEXT-TO-SPEECH
+     ********************************************************************/
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function playTone(freq, type, duration, vol = 0.12) {
+        if (!soundEnabled) return;
+        try {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        } catch (e) {}
+    }
+    const sfxClick = () => playTone(520, 'triangle', 0.08, 0.08);
+    const sfxSafe = () => { playTone(523, 'sine', 0.12); setTimeout(() => playTone(659, 'sine', 0.18), 90); };
+    const sfxAntidote = () => { playTone(587, 'sine', 0.1); setTimeout(() => playTone(784, 'sine', 0.14), 90); setTimeout(() => playTone(988, 'sine', 0.2), 180); };
+    const sfxPoison = () => { playTone(210, 'sawtooth', 0.25, 0.1); setTimeout(() => playTone(150, 'sawtooth', 0.3, 0.1), 120); };
+
+    function toggleSound() {
+        soundEnabled = !soundEnabled;
+        document.getElementById('btn-sound').innerText = soundEnabled ? '🔊 Sound: ON' : '🔇 Sound: OFF';
+    }
+
+    function speakText(text) {
+        if (!text || !('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.rate = 0.92;
+        window.speechSynthesis.speak(utter);
+    }
+
+    /********************************************************************
+     * CONFETTI JUICE
+     ********************************************************************/
+    function launchConfetti() {
+        const canvas = document.getElementById('confetti-canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        const pieces = Array.from({ length: 90 }, () => ({
+            x: Math.random() * canvas.width,
+            y: -20 - Math.random() * 140,
+            r: 5 + Math.random() * 6,
+            vx: (Math.random() - 0.5) * 4,
+            vy: 3 + Math.random() * 5,
+            color: ['#fbbf24', '#c084fc', '#38bdf8', '#22c55e', '#ef4444'][Math.floor(Math.random() * 5)]
+        }));
+        let frames = 0;
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            pieces.forEach(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+                ctx.fillStyle = p.color;
+                ctx.fillRect(p.x, p.y, p.r, p.r * 1.4);
+            });
+            frames++;
+            if (frames < 140) requestAnimationFrame(draw);
+            else ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+        draw();
+    }
+
+    /********************************************************************
+     * DEFAULT DATA & STATE
+     ********************************************************************/
+    const DEFAULT_DATA = {
+        settings: {
+            p1Name: 'Team One',
+            p2Name: 'Team Two',
+            potionCount: 3,
+            displayMode: 'word',
+            background: 'bg-midnight',
+            customBg: '',
+            shareMode: 'separate',
+            p1SetId: 'set_homophones_1',
+            p2SetId: 'set_homophones_2',
+            fontScale: 1,
+            seriesMode: 'bo3',
+            colorblindMode: true,
+            ttsEnabled: true,
+            enableAntidote: false,
+            enableTimer: false,
+            timerSeconds: 15,
+            enableTeacherMode: false,
+            teacherPin: '1234',
+            enablePromptPopup: false,
+            promptText: 'Read the word aloud, define it, or use it in a sentence!',
+            enableRandomPlacement: true
+        },
+        sets: {
+            set_homophones_1: {
+                name: 'Homophones A',
+                cards: [
+                    { word: 'ate', img: '' }, { word: 'blew', img: '' }, { word: 'blue', img: '' },
+                    { word: 'cell', img: '' }, { word: 'cent', img: '' }, { word: 'eight', img: '' },
+                    { word: 'eye', img: '' }, { word: 'fair', img: '' }, { word: 'fare', img: '' },
+                    { word: 'hair', img: '' }, { word: 'hare', img: '' }, { word: 'I', img: '' }
+                ]
+            },
+            set_homophones_2: {
+                name: 'Homophones B',
+                cards: [
+                    { word: 'hear', img: '' }, { word: 'here', img: '' }, { word: 'knight', img: '' },
+                    { word: 'meat', img: '' }, { word: 'meet', img: '' }, { word: 'night', img: '' },
+                    { word: 'pair', img: '' }, { word: 'pear', img: '' }, { word: 'poor', img: '' },
+                    { word: 'pour', img: '' }, { word: 'right', img: '' }, { word: 'write', img: '' }
+                ]
+            }
+        }
+    };
+
+    let appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+    let editingCardIndex = null;
+    let teacherUnlocked = false;
+    let turnTimerId = null;
+    let turnTimeLeft = 0;
+    let seriesScore = { p1: 0, p2: 0 };
+
+    let gameState = {
+        p1: { cards: [], clovers: 3, shield: false, ready: false, finishedHiding: false, isEliminated: false },
+        p2: { cards: [], clovers: 3, shield: false, ready: false, finishedHiding: false, isEliminated: false },
+        phase: 'start',
+        currentPlayer: 1
+    };
+    let selectedToken = null; // { element, pNum, kind: 'poison'|'antidote' }
+
+    /********************************************************************
+     * STORAGE (Firebase Firestore + LocalStorage Fallback)
+     ********************************************************************/
+    async function loadAppData() {
+        const badge = document.getElementById('storage-status');
+        let localData = null;
+        const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+        if (raw) {
+            try {
+                localData = JSON.parse(raw);
+            } catch (e) {}
+        }
+        if (window._fb) {
+            try {
+                const { db, doc, getDoc } = window._fb;
+                const snap = await getDoc(doc(db, FIRESTORE_DOC_PATH.collection, FIRESTORE_DOC_PATH.doc));
+                if (snap.exists()) {
+                    const loaded = snap.data();
+                    const localTime = localData?.updatedAt || 0;
+                    const remoteTime = loaded?.updatedAt || 0;
+                    if (localData && localTime > remoteTime) {
+                        appData.settings = Object.assign({}, DEFAULT_DATA.settings, localData.settings || {});
+                        appData.sets = Object.assign({}, DEFAULT_DATA.sets, loaded.sets || {}, localData.sets || {});
+                        await saveAppData();
+                    } else {
+                        appData.settings = Object.assign({}, DEFAULT_DATA.settings, loaded.settings || {});
+                        appData.sets = Object.assign({}, DEFAULT_DATA.sets, localData?.sets || {}, loaded.sets || {});
+                    }
+                } else if (localData) {
+                    appData.settings = Object.assign({}, DEFAULT_DATA.settings, localData.settings || {});
+                    appData.sets = Object.assign({}, DEFAULT_DATA.sets, localData.sets || {});
+                    await saveAppData();
+                } else {
+                    await saveAppData();
+                }
+                badge.innerText = 'Firebase Synced';
+                badge.classList.add('firebase-ok');
+                applyAllSettingsToUI();
+                return;
+            } catch (e) {
+                console.warn('Firestore load failed, using localStorage:', e);
+            }
+        }
+        if (localData) {
+            appData.settings = Object.assign({}, DEFAULT_DATA.settings, localData.settings || {});
+            appData.sets = Object.assign({}, DEFAULT_DATA.sets, localData.sets || {});
+        }
+        badge.innerText = 'Local Save';
+        applyAllSettingsToUI();
+    }
+
+    window.onFirebaseReady = () => loadAppData();
+
+    async function saveAppData() {
+        appData.updatedAt = Date.now();
+        const snapshot = JSON.parse(JSON.stringify(appData));
+        try {
+            localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(snapshot));
+        } catch (e) {
+            console.warn('localStorage save failed:', e);
+        }
+        if (window._fb) {
+            try {
+                const { db, doc, setDoc } = window._fb;
+                await setDoc(doc(db, FIRESTORE_DOC_PATH.collection, FIRESTORE_DOC_PATH.doc), snapshot);
+            } catch (e) {
+                console.warn('Firestore save failed:', e);
+            }
+        }
+    }
+
+    /********************************************************************
+     * MODALS & FULLSCREEN
+     ********************************************************************/
+    function showAlert(message, title = 'Notice') {
+        document.getElementById('alert-title').innerText = title;
+        document.getElementById('alert-message').innerText = message;
+        document.getElementById('alert-input-wrap').classList.add('hidden');
+        document.getElementById('alert-buttons').innerHTML = `<button class="btn-gold" onclick="closeAlert()">OK</button>`;
+        document.getElementById('alert-modal').classList.remove('hidden');
+    }
+
+    function showConfirm(message, onYes, title = 'Confirm') {
+        document.getElementById('alert-title').innerText = title;
+        document.getElementById('alert-message').innerText = message;
+        document.getElementById('alert-input-wrap').classList.add('hidden');
+        document.getElementById('alert-buttons').innerHTML = `
+            <button class="btn-danger" id="confirm-yes-btn">Yes</button>
+            <button class="btn-secondary" onclick="closeAlert()">Cancel</button>`;
+        document.getElementById('confirm-yes-btn').onclick = () => { closeAlert(); onYes(); };
+        document.getElementById('alert-modal').classList.remove('hidden');
+    }
+
+    function showPinPrompt(message, onSubmit, title = 'Teacher PIN') {
+        document.getElementById('alert-title').innerText = title;
+        document.getElementById('alert-message').innerText = message;
+        document.getElementById('alert-input-wrap').classList.remove('hidden');
+        const input = document.getElementById('alert-input');
+        input.value = '';
+        document.getElementById('alert-buttons').innerHTML = `
+            <button class="btn-gold" id="pin-submit-btn">Unlock</button>
+            <button class="btn-secondary" onclick="closeAlert()">Cancel</button>`;
+        document.getElementById('pin-submit-btn').onclick = () => {
+            const val = input.value;
+            closeAlert();
+            onSubmit(val);
+        };
+        document.getElementById('alert-modal').classList.remove('hidden');
+        setTimeout(() => input.focus(), 60);
+    }
+
+    function closeAlert() {
+        document.getElementById('alert-modal').classList.add('hidden');
+    }
+
+    function toggleFS() {
+        const docEl = document.documentElement;
+        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+            if (docEl.requestFullscreen) {
+                docEl.requestFullscreen().catch(() => {
+                    showAlert("Fullscreen isn't supported in this browser mode. On iPad/iPhone Safari, use 'Add to Home Screen'.", 'Fullscreen');
+                });
+            } else if (docEl.webkitRequestFullscreen) {
+                docEl.webkitRequestFullscreen();
+            }
+        } else {
+            if (document.exitFullscreen) document.exitFullscreen();
+            else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        }
+    }
+
+    function openSettingsModal(tabId = 'tab-general') {
+        populateSetDropdowns();
+        renderCardEditorList();
+        document.getElementById('settings-modal').classList.remove('hidden');
+        const btn = Array.from(document.querySelectorAll('.tab-btn')).find(b => b.getAttribute('onclick')?.includes(tabId));
+        if (btn) switchTab(tabId, btn);
+    }
+    function closeSettingsModal() {
+        document.getElementById('settings-modal').classList.add('hidden');
+        saveAppData();
+        applyAllSettingsToUI();
+    }
+    function saveAndStartGame() {
+        closeSettingsModal();
+        startGame();
+    }
+    function switchTab(tabId, btn) {
+        ['tab-general', 'tab-powerups', 'tab-sets', 'tab-cards'].forEach(id => document.getElementById(id).classList.add('hidden'));
+        document.getElementById(tabId).classList.remove('hidden');
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+    }
+
+    /********************************************************************
+     * SETTINGS, BACKGROUNDS & SETS MANAGEMENT
+     ********************************************************************/
+    function updateSetting(key, value) {
+        appData.settings[key] = value;
+        saveAppData();
+        applyAllSettingsToUI();
+    }
+
+    function uploadCustomBackground(input) {
+        if (!input.files || !input.files[0]) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            appData.settings.customBg = e.target.result;
+            appData.settings.background = 'bg-custom';
+            saveAppData();
+            applyAllSettingsToUI();
+            showAlert('Custom background uploaded and applied!');
+        };
+        reader.readAsDataURL(input.files[0]);
+    }
+
+    function applyAllSettingsToUI() {
+        const s = appData.settings;
+        document.documentElement.style.setProperty('--font-scale', s.fontScale || 1);
+        document.getElementById('font-size-val').innerText = `${Math.round((s.fontScale || 1) * 100)}%`;
+
+        document.getElementById('set-p1-name').value = s.p1Name;
+        document.getElementById('set-p2-name').value = s.p2Name;
+        document.getElementById('set-potion-count').value = s.potionCount;
+        document.getElementById('set-display-mode').value = s.displayMode;
+        document.getElementById('set-background').value = s.background;
+        document.getElementById('set-share-mode').value = s.shareMode;
+        document.getElementById('set-font-scale').value = s.fontScale || 1;
+        document.getElementById('set-series-mode').value = s.seriesMode || 'bo3';
+        document.getElementById('set-colorblind').checked = !!s.colorblindMode;
+        document.getElementById('set-tts').checked = !!s.ttsEnabled;
+
+        document.getElementById('set-pu-antidote').checked = !!s.enableAntidote;
+        document.getElementById('set-pu-timer').checked = !!s.enableTimer;
+        document.getElementById('set-timer-sec').value = s.timerSeconds || 15;
+        document.getElementById('set-tt-teacher').checked = !!s.enableTeacherMode;
+        document.getElementById('set-teacher-pin').value = s.teacherPin || '1234';
+        document.getElementById('set-tt-prompt').checked = !!s.enablePromptPopup;
+        document.getElementById('set-prompt-text').value = s.promptText || '';
+        document.getElementById('set-tt-random').checked = !!s.enableRandomPlacement;
+
+        document.getElementById('p1-title').innerText = s.p1Name || 'Team One';
+        document.getElementById('p2-title').innerText = s.p2Name || 'Team Two';
+        document.getElementById('sb-p1-name').innerText = s.p1Name || 'Team One';
+        document.getElementById('sb-p2-name').innerText = s.p2Name || 'Team Two';
+        document.getElementById('sb-series-label').innerText = s.seriesMode === 'bo3' ? 'Best of 3' : 'Single';
+
+        const container = document.getElementById('game-container');
+        container.className = s.background || 'bg-midnight';
+        if (s.background === 'bg-custom' && s.customBg) {
+            container.style.backgroundImage = `url("${s.customBg}")`;
+        } else {
+            container.style.backgroundImage = '';
+        }
+
+        const p2Wrap = document.getElementById('set-p2-wrapper');
+        const p1Label = document.getElementById('label-set-p1');
+        if (s.shareMode === 'same') {
+            p2Wrap.classList.add('hidden');
+            p1Label.innerText = 'Shared Set (Both Teams)';
+        } else {
+            p2Wrap.classList.remove('hidden');
+            p1Label.innerText = 'Active Set for Team 1';
+        }
+
+        const p1SetName = appData.sets[s.p1SetId]?.name || 'None';
+        const p2SetId = s.shareMode === 'same' ? s.p1SetId : s.p2SetId;
+        const p2SetName = appData.sets[p2SetId]?.name || 'None';
+        const antiTag = s.enableAntidote ? ' + Antidote' : '';
+        document.getElementById('p1-set-label').innerText = `Set: ${p1SetName} • ${s.potionCount} Potion${s.potionCount > 1 ? 's' : ''}${antiTag}`;
+        document.getElementById('p2-set-label').innerText = `Set: ${p2SetName} • ${s.potionCount} Potion${s.potionCount > 1 ? 's' : ''}${antiTag}`;
+
+        const tBtn = document.getElementById('btn-teacher-mode');
+        if (s.enableTeacherMode) {
+            tBtn.classList.remove('hidden');
+            tBtn.innerText = teacherUnlocked ? '👁 Teacher View: ON' : '🔒 Teacher View';
+        } else {
+            tBtn.classList.add('hidden');
+            teacherUnlocked = false;
+            refreshTeacherBadges();
+        }
+
+        populateSetDropdowns();
+        refreshShieldBadges();
+    }
+
+    function populateSetDropdowns() {
+        const ids = Object.keys(appData.sets);
+        ['select-set-p1', 'select-set-p2', 'edit-target-set'].forEach(selId => {
+            const el = document.getElementById(selId);
+            const prev = el.value;
+            el.innerHTML = ids.map(id => `<option value="${id}">${escapeHtml(appData.sets[id].name)} (${appData.sets[id].cards.length})</option>`).join('');
+            if (selId === 'select-set-p1' && appData.sets[appData.settings.p1SetId]) el.value = appData.settings.p1SetId;
+            else if (selId === 'select-set-p2' && appData.sets[appData.settings.p2SetId]) el.value = appData.settings.p2SetId;
+            else if (appData.sets[prev]) el.value = prev;
+        });
+    }
+
+    function assignActiveSet(teamNum, setId) {
+        if (teamNum === 1) appData.settings.p1SetId = setId;
+        else appData.settings.p2SetId = setId;
+        saveAppData();
+        applyAllSettingsToUI();
+    }
+
+    function createNewSet() {
+        const input = document.getElementById('new-set-name');
+        const name = input.value.trim();
+        if (!name) return showAlert('Please enter a name for the new set.');
+        const id = 'set_' + Date.now();
+        appData.sets[id] = { name, cards: [] };
+        appData.settings.p1SetId = id;
+        input.value = '';
+        saveAppData();
+        applyAllSettingsToUI();
+        document.getElementById('edit-target-set').value = id;
+        renderCardEditorList();
+        showAlert(`Created "${name}"! Add between ${MIN_SET_CARDS} and ${MAX_SET_CARDS} cards in the "Edit Words & Images" tab.`);
+    }
+
+    function confirmDeleteSet() {
+        const ids = Object.keys(appData.sets);
+        if (ids.length <= 1) return showAlert('You need at least one saved set.');
+        const targetId = appData.settings.p1SetId;
+        const targetName = appData.sets[targetId]?.name || 'this set';
+        showConfirm(`Delete "${targetName}" permanently?`, () => {
+            delete appData.sets[targetId];
+            const fallback = Object.keys(appData.sets)[0];
+            appData.settings.p1SetId = fallback;
+            if (appData.settings.p2SetId === targetId) appData.settings.p2SetId = fallback;
+            saveAppData();
+            applyAllSettingsToUI();
+            renderCardEditorList();
+        });
+    }
+
+    function renderCardEditorList() {
+        const setId = document.getElementById('edit-target-set').value;
+        const list = document.getElementById('card-editor-list');
+        const set = appData.sets[setId];
+        const count = set ? set.cards.length : 0;
+        const badge = document.getElementById('set-card-count-badge');
+        badge.innerText = `${count}/${MAX_SET_CARDS}`;
+        badge.style.color = count < MIN_SET_CARDS ? '#fca5a5' : '#86efac';
+
+        if (!set || set.cards.length === 0) {
+            list.innerHTML = `<div style="grid-column:1/-1; color:#94a3b8; text-align:center; padding:16px;">No cards yet. Add ${MIN_SET_CARDS}–${MAX_SET_CARDS} cards!</div>`;
+            return;
+        }
+        list.innerHTML = set.cards.map((c, idx) => `
+            <div class="item-card">
+                ${c.img ? `<img src="${c.img}" alt="">` : `<div style="height:36px; display:flex; align-items:center; color:#64748b; font-size:0.75rem;">No image</div>`}
+                <div style="font-weight:700; font-size:0.88rem; word-break:break-word;">${escapeHtml(c.word || '(Image only)')}</div>
+                <div style="display:flex; gap:4px;">
+                    <button class="btn-secondary btn-sm" onclick="startEditCard(${idx})">Edit</button>
+                    <button class="btn-danger btn-sm" onclick="deleteCardItem(${idx})">Del</button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function saveCardItem() {
+        const setId = document.getElementById('edit-target-set').value;
+        const set = appData.sets[setId];
+        if (editingCardIndex === null && set.cards.length >= MAX_SET_CARDS) {
+            return showAlert(`Maximum of ${MAX_SET_CARDS} cards allowed per set.`);
+        }
+        const word = document.getElementById('card-word-input').value.trim();
+        const urlInput = document.getElementById('card-img-url-input').value.trim();
+        const fileInput = document.getElementById('card-img-file-input');
+
+        const finalize = (imgData) => {
+            if (!word && !imgData) return showAlert('Please enter a word or provide an image.');
+            if (editingCardIndex !== null) {
+                set.cards[editingCardIndex] = { word, img: imgData };
+                editingCardIndex = null;
+                document.getElementById('btn-cancel-edit').classList.add('hidden');
+            } else {
+                set.cards.push({ word, img: imgData });
+            }
+            document.getElementById('card-word-input').value = '';
+            document.getElementById('card-img-url-input').value = '';
+            fileInput.value = '';
+            saveAppData();
+            populateSetDropdowns();
+            renderCardEditorList();
+        };
+
+        if (fileInput.files && fileInput.files[0]) {
+            const reader = new FileReader();
+            reader.onload = (e) => finalize(e.target.result);
+            reader.readAsDataURL(fileInput.files[0]);
+        } else {
+            finalize(urlInput);
+        }
+    }
+
+    function bulkAddWords() {
+        const setId = document.getElementById('edit-target-set').value;
+        const set = appData.sets[setId];
+        const raw = document.getElementById('bulk-words-input').value;
+        const words = raw.split(/[,\n]+/).map(w => w.trim()).filter(Boolean);
+        if (words.length === 0) return showAlert('Paste one or more words first.');
+        const spaceLeft = MAX_SET_CARDS - set.cards.length;
+        if (spaceLeft <= 0) return showAlert(`This set already has the maximum of ${MAX_SET_CARDS} cards.`);
+        const toAdd = words.slice(0, spaceLeft);
+        toAdd.forEach(w => set.cards.push({ word: w, img: '' }));
+        document.getElementById('bulk-words-input').value = '';
+        saveAppData();
+        populateSetDropdowns();
+        renderCardEditorList();
+        if (words.length > spaceLeft) {
+            showAlert(`Added ${toAdd.length} word(s). Stopped at the maximum limit of ${MAX_SET_CARDS} cards.`);
+        }
+    }
+
+    function exportSetCSV() {
+        const setId = document.getElementById('edit-target-set').value;
+        const set = appData.sets[setId];
+        if (!set) return;
+        const rows = ['word,img', ...set.cards.map(c => `"${(c.word || '').replace(/"/g, '""')}","${(c.img || '').replace(/"/g, '""')}"`)];
+        const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${set.name.replace(/\s+/g, '_')}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+
+    function importSetCSV(input) {
+        if (!input.files || !input.files[0]) return;
+        const setId = document.getElementById('edit-target-set').value;
+        const set = appData.sets[setId];
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            const lines = e.target.result.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            const startIdx = lines[0]?.toLowerCase().startsWith('word') ? 1 : 0;
+            const parsed = [];
+            for (let i = startIdx; i < lines.length; i++) {
+                const parts = lines[i].split(',');
+                const word = (parts[0] || '').replace(/^"|"$/g, '').trim();
+                const img = (parts[1] || '').replace(/^"|"$/g, '').trim();
+                if (word || img) parsed.push({ word, img });
+            }
+            set.cards = parsed.slice(0, MAX_SET_CARDS);
+            input.value = '';
+            saveAppData();
+            populateSetDropdowns();
+            renderCardEditorList();
+            showAlert(`Imported ${set.cards.length} card(s) into "${set.name}".`);
+        };
+        reader.readAsText(input.files[0]);
+    }
+
+    function startEditCard(idx) {
+        const setId = document.getElementById('edit-target-set').value;
+        const set = appData.sets[setId];
+        if (!set || !set.cards[idx]) return;
+        const card = set.cards[idx];
+        editingCardIndex = idx;
+        const wordInput = document.getElementById('card-word-input');
+        const urlInput = document.getElementById('card-img-url-input');
+        const fileInput = document.getElementById('card-img-file-input');
+        wordInput.value = card.word || '';
+        urlInput.value = card.img || '';
+        fileInput.value = '';
+        document.getElementById('btn-cancel-edit').classList.remove('hidden');
+        wordInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        wordInput.focus();
+        wordInput.select();
+    }
+
+    function cancelEditCard() {
+        editingCardIndex = null;
+        document.getElementById('card-word-input').value = '';
+        document.getElementById('card-img-url-input').value = '';
+        document.getElementById('card-img-file-input').value = '';
+        document.getElementById('btn-cancel-edit').classList.add('hidden');
+    }
+
+    function deleteCardItem(idx) {
+        const setId = document.getElementById('edit-target-set').value;
+        appData.sets[setId].cards.splice(idx, 1);
+        saveAppData();
+        populateSetDropdowns();
+        renderCardEditorList();
+    }
+
+    /********************************************************************
+     * TEACHER MODE (PIN-PROTECTED)
+     ********************************************************************/
+    function toggleTeacherMode() {
+        if (teacherUnlocked) {
+            teacherUnlocked = false;
+            document.getElementById('btn-teacher-mode').innerText = '🔒 Teacher View';
+            refreshTeacherBadges();
+            return;
+        }
+        showPinPrompt('Enter Teacher PIN to reveal hidden positions:', (pin) => {
+            if (pin === (appData.settings.teacherPin || '1234')) {
+                teacherUnlocked = true;
+                document.getElementById('btn-teacher-mode').innerText = '👁 Teacher View: ON';
+                refreshTeacherBadges();
+            } else {
+                showAlert('Incorrect PIN.');
+            }
+        });
+    }
+
+    function refreshTeacherBadges() {
+        document.querySelectorAll('.teacher-peek-badge').forEach(el => el.remove());
+        if (!teacherUnlocked || !appData.settings.enableTeacherMode) return;
+        [1, 2].forEach(pNum => {
+            const pObj = pNum === 1 ? gameState.p1 : gameState.p2;
+            pObj.cards.forEach((card, idx) => {
+                if (card.isFlipped) return;
+                const slot = document.querySelector(`#p${pNum}-grid .card-slot[data-idx="${idx}"]`);
+                if (!slot) return;
+                if (card.hasPoison) {
+                    const b = document.createElement('span');
+                    b.className = 'teacher-peek-badge peek-poison';
+                    b.innerText = '☠';
+                    slot.appendChild(b);
+                } else if (card.hasAntidote) {
+                    const b = document.createElement('span');
+                    b.className = 'teacher-peek-badge peek-antidote';
+                    b.innerText = '🧪';
+                    slot.appendChild(b);
+                }
+            });
+        });
+    }
+
+    /********************************************************************
+     * TURN TIMER
+     ********************************************************************/
+    function stopTurnTimer() {
+        if (turnTimerId) {
+            clearInterval(turnTimerId);
+            turnTimerId = null;
+        }
+        const badge = document.getElementById('timer-badge');
+        badge.classList.add('hidden');
+        badge.classList.remove('urgent');
+    }
+
+    function startTurnTimer() {
+        stopTurnTimer();
+        if (!appData.settings.enableTimer || gameState.phase !== 'survival') return;
+        turnTimeLeft = appData.settings.timerSeconds || 15;
+        const badge = document.getElementById('timer-badge');
+        badge.classList.remove('hidden');
+        badge.innerText = `⏱ ${turnTimeLeft}s`;
+
+        turnTimerId = setInterval(() => {
+            turnTimeLeft--;
+            badge.innerText = `⏱ ${turnTimeLeft}s`;
+            if (turnTimeLeft <= 5) badge.classList.add('urgent');
+            if (turnTimeLeft <= 0) {
+                stopTurnTimer();
+                autoPickRandomCard();
+            }
+        }, 1000);
+    }
+
+    function autoPickRandomCard() {
+        const targetOwner = gameState.currentPlayer === 1 ? 2 : 1;
+        const ownerObj = targetOwner === 1 ? gameState.p1 : gameState.p2;
+        const available = ownerObj.cards.map((c, i) => (!c.isFlipped ? i : -1)).filter(i => i >= 0);
+        if (available.length > 0) {
+            const randIdx = available[Math.floor(Math.random() * available.length)];
+            handleCardClick(targetOwner, randIdx, true);
+        }
+    }
+
+    /********************************************************************
+     * GAMEPLAY LOGIC
+     ********************************************************************/
+    function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+    }
+
+    function buildCardInnerHTML(card, isZoom = false) {
+        const mode = appData.settings.displayMode;
+        const hasImg = Boolean(card.img);
+        const hasWord = Boolean(card.word);
+        let html = '';
+        if (mode === 'image' && hasImg) {
+            html = `<img src="${card.img}" class="${isZoom ? '' : 'card-img full-img'}" alt="">`;
+        } else if (mode === 'word' || !hasImg) {
+            html = `<div class="${isZoom ? 'zoom-word' : 'card-word word-only'}">${escapeHtml(card.word || 'Card')}</div>`;
+        } else {
+            html = `<img src="${card.img}" class="${isZoom ? '' : 'card-img'}" alt="">${hasWord ? `<div class="${isZoom ? 'zoom-word' : 'card-word'}">${escapeHtml(card.word)}</div>` : ''}`;
+        }
+        return html;
+    }
+
+    function refreshShieldBadges() {
+        document.getElementById('p1-shield-badge').classList.toggle('hidden', !gameState.p1.shield);
+        document.getElementById('p2-shield-badge').classList.toggle('hidden', !gameState.p2.shield);
+    }
+
+    function validateSetsBeforeStart() {
+        const s = appData.settings;
+        const p1Set = appData.sets[s.p1SetId];
+        const p2Set = appData.sets[s.shareMode === 'same' ? s.p1SetId : s.p2SetId];
+        if (!p1Set || p1Set.cards.length < MIN_SET_CARDS || p1Set.cards.length > MAX_SET_CARDS) {
+            showAlert(`Team 1's set must have between ${MIN_SET_CARDS} and ${MAX_SET_CARDS} cards. Currently has ${p1Set ? p1Set.cards.length : 0}.`);
+            return false;
+        }
+        if (!p2Set || p2Set.cards.length < MIN_SET_CARDS || p2Set.cards.length > MAX_SET_CARDS) {
+            showAlert(`Team 2's set must have between ${MIN_SET_CARDS} and ${MAX_SET_CARDS} cards. Currently has ${p2Set ? p2Set.cards.length : 0}.`);
+            return false;
+        }
+        return true;
+    }
+
+    function startGame() {
+        if (!validateSetsBeforeStart()) {
+            openSettingsModal('tab-cards');
+            return;
+        }
+        sfxClick();
+        document.getElementById('home-screen').classList.add('hidden');
+        document.getElementById('setup-screen').classList.remove('hidden');
+        document.getElementById('control-bar').classList.remove('hidden');
+        document.getElementById('scoreboard-bar').classList.remove('hidden');
+        applyAllSettingsToUI();
+        resetBoard(false);
+    }
+
+    function resetBoard(resetSeries = false) {
+        stopTurnTimer();
+        sfxClick();
+        if (resetSeries) {
+            seriesScore = { p1: 0, p2: 0 };
+            document.getElementById('sb-p1-wins').innerText = '0';
+            document.getElementById('sb-p2-wins').innerText = '0';
+        }
+        const potions = appData.settings.potionCount;
+        gameState = {
+            p1: { cards: [], clovers: potions, shield: false, ready: false, finishedHiding: false, isEliminated: false },
+            p2: { cards: [], clovers: potions, shield: false, ready: false, finishedHiding: false, isEliminated: false },
+            phase: 'start',
+            currentPlayer: 1
+        };
+        selectedToken = null;
+        document.getElementById('turn-indicator').classList.add('hidden');
+        document.getElementById('btn-reveal-poison').classList.add('hidden');
+        document.getElementById('btn-start-survival').classList.add('hidden');
+        document.getElementById('end-buttons').classList.add('hidden');
+
+        [1, 2].forEach(pNum => {
+            document.getElementById(`p${pNum}-grid`).innerHTML = '';
+            document.getElementById(`p${pNum}-clovers`).innerHTML = '';
+            document.getElementById(`p${pNum}-poison-dock`).innerHTML = '';
+            document.getElementById(`p${pNum}-assign-btn`).classList.remove('hidden');
+            document.getElementById(`p${pNum}-enlarge-btn`).classList.add('hidden');
+            document.getElementById(`p${pNum}-random-btn`).classList.add('hidden');
+            document.getElementById(`p${pNum}-finish-btn`).classList.add('hidden');
+            const col = document.getElementById(`p${pNum}-col`);
+            col.classList.remove('active-target', 'inactive-side', 'eliminated-visual');
+        });
+        refreshShieldBadges();
+    }
+
+    function assignCards(pNum) {
+        if (!validateSetsBeforeStart()) return;
+        sfxClick();
+        const s = appData.settings;
+        const setId = (pNum === 1 || s.shareMode === 'same') ? s.p1SetId : s.p2SetId;
+        const set = appData.sets[setId];
+
+        const shuffled = [...set.cards].sort(() => 0.5 - Math.random());
+        const player = pNum === 1 ? gameState.p1 : gameState.p2;
+        player.cards = shuffled.map(c => ({ word: c.word, img: c.img, hasPoison: false, hasAntidote: false, isFlipped: false }));
+        player.clovers = s.potionCount;
+        player.ready = true;
+
+        const grid = document.getElementById(`p${pNum}-grid`);
+        grid.innerHTML = '';
+        player.cards.forEach((card, idx) => {
+            const slot = document.createElement('div');
+            slot.className = 'card-slot';
+            slot.dataset.idx = idx;
+            slot.innerHTML = buildCardInnerHTML(card, false);
+            if (s.ttsEnabled && card.word) {
+                const ttsBtn = document.createElement('button');
+                ttsBtn.className = 'tts-btn';
+                ttsBtn.innerText = '🔊';
+                ttsBtn.title = 'Read Aloud';
+                ttsBtn.onclick = (e) => { e.stopPropagation(); speakText(card.word); };
+                slot.appendChild(ttsBtn);
+            }
+            slot.onclick = () => {
+                if (gameState.phase === 'poison') handleCardSlotClick(pNum, idx);
+                else if (gameState.phase === 'survival') handleCardClick(pNum, idx, false);
+            };
+            grid.appendChild(slot);
+        });
+
+        document.getElementById(`p${pNum}-assign-btn`).classList.add('hidden');
+        document.getElementById(`p${pNum}-enlarge-btn`).classList.remove('hidden');
+        if (gameState.p1.ready && gameState.p2.ready) {
+            document.getElementById('btn-reveal-poison').classList.remove('hidden');
+        }
+    }
+
+    function enlargeAll(pNum) {
+        sfxClick();
+        const player = pNum === 1 ? gameState.p1 : gameState.p2;
+        const modal = document.getElementById('modal-overlay');
+        document.getElementById('btn-confirm-flip').classList.add('hidden');
+        document.getElementById('btn-modal-tts').classList.add('hidden');
+        document.getElementById('prompt-box').classList.add('hidden');
+        const okBtn = document.getElementById('btn-modal-ok');
+        okBtn.classList.remove('hidden');
+
+        document.getElementById('modal-content').innerHTML = `
+            <div class="enlarge-grid">
+                ${player.cards.map(c => `<div class="enlarge-item">${buildCardInnerHTML(c, false)}</div>`).join('')}
+            </div>`;
+        modal.classList.remove('hidden');
+        okBtn.onclick = () => modal.classList.add('hidden');
+    }
+
+    function initPoisonPhase() {
+        sfxClick();
+        gameState.phase = 'poison';
+        const potionCount = appData.settings.potionCount;
+        document.getElementById('btn-reveal-poison').classList.add('hidden');
+
+        [1, 2].forEach(pNum => {
+            document.getElementById(`p${pNum}-finish-btn`).classList.remove('hidden');
+            if (appData.settings.enableRandomPlacement) {
+                document.getElementById(`p${pNum}-random-btn`).classList.remove('hidden');
+            }
+            const dock = document.getElementById(`p${pNum}-poison-dock`);
+            dock.innerHTML = '';
+
+            for (let i = 0; i < potionCount; i++) {
+                const token = document.createElement('div');
+                token.className = 'poison-token';
+                token.title = 'Toxic Potion';
+                token.innerHTML = POISON_SVG;
+                token.onclick = (e) => {
+                    e.stopPropagation();
+                    if (gameState.phase !== 'poison') return;
+                    sfxClick();
+                    document.querySelectorAll('.poison-token').forEach(el => el.classList.remove('selected-poison'));
+                    token.classList.add('selected-poison');
+                    selectedToken = { element: token, pNum, kind: 'poison' };
+                };
+                dock.appendChild(token);
+            }
+
+            if (appData.settings.enableAntidote) {
+                const anti = document.createElement('div');
+                anti.className = 'poison-token';
+                anti.title = 'Golden Antidote';
+                anti.innerHTML = ANTIDOTE_SVG;
+                anti.onclick = (e) => {
+                    e.stopPropagation();
+                    if (gameState.phase !== 'poison') return;
+                    sfxClick();
+                    document.querySelectorAll('.poison-token').forEach(el => el.classList.remove('selected-poison'));
+                    anti.classList.add('selected-poison');
+                    selectedToken = { element: anti, pNum, kind: 'antidote' };
+                };
+                dock.appendChild(anti);
+            }
+        });
+    }
+
+    function randomizePotions(pNum) {
+        if (gameState.phase !== 'poison') return;
+        sfxClick();
+        const player = pNum === 1 ? gameState.p1 : gameState.p2;
+        player.cards.forEach(c => { c.hasPoison = false; c.hasAntidote = false; });
+        document.querySelectorAll(`#p${pNum}-grid .poison-overlay, #p${pNum}-grid .antidote-overlay`).forEach(el => el.remove());
+
+        const indices = player.cards.map((_, i) => i).sort(() => 0.5 - Math.random());
+        const potionCount = appData.settings.potionCount;
+        for (let i = 0; i < potionCount; i++) {
+            const idx = indices[i];
+            player.cards[idx].hasPoison = true;
+            const slot = document.querySelector(`#p${pNum}-grid .card-slot[data-idx="${idx}"]`);
+            const ov = document.createElement('div');
+            ov.className = 'poison-overlay';
+            ov.innerHTML = `${POISON_SVG}${appData.settings.colorblindMode ? '<span>☠</span>' : ''}`;
+            slot.appendChild(ov);
+        }
+        if (appData.settings.enableAntidote && indices.length > potionCount) {
+            const aIdx = indices[potionCount];
+            player.cards[aIdx].hasAntidote = true;
+            const slot = document.querySelector(`#p${pNum}-grid .card-slot[data-idx="${aIdx}"]`);
+            const ov = document.createElement('div');
+            ov.className = 'antidote-overlay';
+            ov.innerHTML = `${ANTIDOTE_SVG}<span>🧪</span>`;
+            slot.appendChild(ov);
+        }
+        document.getElementById(`p${pNum}-poison-dock`).innerHTML = '';
+        selectedToken = null;
+        refreshTeacherBadges();
+    }
+
+    function handleCardSlotClick(slotP, cardIdx) {
+        if (!selectedToken) {
+            return showAlert('Select a token from the dock first by clicking on it.');
+        }
+        const { element, pNum, kind } = selectedToken;
+        if (slotP !== pNum) {
+            return showAlert('You can only hide tokens on your own team’s cards!');
+        }
+        const player = slotP === 1 ? gameState.p1 : gameState.p2;
+        if (player.cards[cardIdx].hasPoison || player.cards[cardIdx].hasAntidote) {
+            return showAlert('This card already has a hidden token!');
+        }
+
+        sfxClick();
+        const slot = document.querySelector(`#p${slotP}-grid .card-slot[data-idx="${cardIdx}"]`);
+        const overlay = document.createElement('div');
+        if (kind === 'poison') {
+            player.cards[cardIdx].hasPoison = true;
+            overlay.className = 'poison-overlay';
+            overlay.innerHTML = `${POISON_SVG}${appData.settings.colorblindMode ? '<span>☠</span>' : ''}`;
+        } else {
+            player.cards[cardIdx].hasAntidote = true;
+            overlay.className = 'antidote-overlay';
+            overlay.innerHTML = `${ANTIDOTE_SVG}<span>🧪</span>`;
+        }
+        slot.appendChild(overlay);
+        element.remove();
+        selectedToken = null;
+        refreshTeacherBadges();
+    }
+
+    function lockIndividualPoison(pNum) {
+        if (document.getElementById(`p${pNum}-poison-dock`).children.length > 0) {
+            return showAlert('Please place all tokens from your dock first!');
+        }
+        sfxClick();
+        gameState[pNum === 1 ? 'p1' : 'p2'].finishedHiding = true;
+        document.getElementById(`p${pNum}-finish-btn`).classList.add('hidden');
+        document.getElementById(`p${pNum}-random-btn`).classList.add('hidden');
+        document.querySelectorAll(`#p${pNum}-grid .poison-overlay, #p${pNum}-grid .antidote-overlay`).forEach(o => o.classList.add('hidden'));
+
+        if (gameState.p1.finishedHiding && gameState.p2.finishedHiding) {
+            document.getElementById('btn-start-survival').classList.remove('hidden');
+        }
+        refreshTeacherBadges();
+    }
+
+    function initSurvivalPhase() {
+        sfxClick();
+        gameState.phase = 'survival';
+        const lives = appData.settings.potionCount;
+        document.getElementById('btn-start-survival').classList.add('hidden');
+
+        [1, 2].forEach(pNum => {
+            gameState[pNum === 1 ? 'p1' : 'p2'].clovers = lives;
+            document.getElementById(`p${pNum}-clovers`).innerHTML = CLOVER_SVG.repeat(lives);
+        });
+        updateTurnVisuals();
+        startTurnTimer();
+    }
+
+    function updateTurnVisuals() {
+        const p1Col = document.getElementById('p1-col');
+        const p2Col = document.getElementById('p2-col');
+        const indicator = document.getElementById('turn-indicator');
+        indicator.classList.remove('hidden');
+
+        const activeName = gameState.currentPlayer === 1 ? appData.settings.p1Name : appData.settings.p2Name;
+        indicator.innerText = `${activeName}'s TURN`;
+
+        if (gameState.currentPlayer === 1) {
+            p2Col.classList.add('active-target'); p2Col.classList.remove('inactive-side');
+            p1Col.classList.add('inactive-side'); p1Col.classList.remove('active-target');
+        } else {
+            p1Col.classList.add('active-target'); p1Col.classList.remove('inactive-side');
+            p2Col.classList.add('inactive-side'); p2Col.classList.remove('active-target');
+        }
+
+        if (gameState.p1.isEliminated) p1Col.classList.add('eliminated-visual');
+        if (gameState.p2.isEliminated) p2Col.classList.add('eliminated-visual');
+    }
+
+    function handleCardClick(ownerNum, idx, isAutoTimeout = false) {
+        if (gameState.phase !== 'survival') return;
+        if (gameState.currentPlayer === 1 && ownerNum !== 2) return;
+        if (gameState.currentPlayer === 2 && ownerNum !== 1) return;
+
+        const owner = ownerNum === 1 ? gameState.p1 : gameState.p2;
+        const card = owner.cards[idx];
+        if (card.isFlipped) return;
+
+        stopTurnTimer();
+
+        const modal = document.getElementById('modal-overlay');
+        const content = document.getElementById('modal-content');
+        const flipBtn = document.getElementById('btn-confirm-flip');
+        const okBtn = document.getElementById('btn-modal-ok');
+        const ttsBtn = document.getElementById('btn-modal-tts');
+        const promptBox = document.getElementById('prompt-box');
+
+        promptBox.classList.add('hidden');
+        ttsBtn.classList.toggle('hidden', !appData.settings.ttsEnabled || !card.word);
+        ttsBtn.onclick = () => speakText(card.word);
+
+        modal.classList.remove('hidden');
+        content.innerHTML = `<div class="zoom-card flip-anim">${buildCardInnerHTML(card, true)}</div>${isAutoTimeout ? '<div style="color:#fca5a5;margin-top:6px;font-weight:700;">Time Up! Card Auto-Picked</div>' : ''}`;
+        flipBtn.classList.remove('hidden');
+        okBtn.classList.add('hidden');
+
+        const advanceTurn = () => {
+            modal.classList.add('hidden');
+            refreshTeacherBadges();
+            checkWinner();
+            if (gameState.phase !== 'end') {
+                const next = gameState.currentPlayer === 1 ? 2 : 1;
+                if (!gameState[next === 1 ? 'p1' : 'p2'].isEliminated) {
+                    gameState.currentPlayer = next;
+                }
+                updateTurnVisuals();
+                startTurnTimer();
+            }
+        };
+
+        flipBtn.onclick = () => {
+            card.isFlipped = true;
+            flipBtn.classList.add('hidden');
+            const slot = document.querySelector(`#p${ownerNum}-grid .card-slot[data-idx="${idx}"]`);
+            const clicker = gameState.currentPlayer;
+            const cObj = clicker === 1 ? gameState.p1 : gameState.p2;
+
+            if (card.hasPoison) {
+                sfxPoison();
+                const gc = document.getElementById('game-container');
+                gc.classList.remove('shake-hit');
+                void gc.offsetWidth;
+                gc.classList.add('shake-hit');
+
+                const poisonText = cObj.shield ? 'BLOCKED BY SHIELD!' : 'TOXIC POTION!';
+                const poisonSub = cObj.shield ? 'var(--gold)' : '#ef4444';
+                if (cObj.shield) {
+                    cObj.shield = false;
+                } else {
+                    cObj.clovers = Math.max(0, cObj.clovers - 1);
+                    document.getElementById(`p${clicker}-clovers`).innerHTML = CLOVER_SVG.repeat(cObj.clovers);
+                    if (cObj.clovers <= 0) cObj.isEliminated = true;
+                }
+                refreshShieldBadges();
+
+                content.innerHTML = `
+                    <div class="zoom-card flip-anim">
+                        ${buildCardInnerHTML(card, true)}
+                        <div class="poison-overlay">${POISON_SVG}${appData.settings.colorblindMode ? '<span style="font-size:1.3rem;">☠ TOXIC</span>' : ''}</div>
+                    </div>
+                    <h2 style="color:${poisonSub}; font-family:'Luckiest Guy',sans-serif; font-size:2rem; margin:8px 0 0 0;">${poisonText}</h2>`;
+                const overlay = document.createElement('div');
+                overlay.className = 'poison-overlay';
+                overlay.innerHTML = `${POISON_SVG}${appData.settings.colorblindMode ? '<span>☠</span>' : ''}`;
+                slot.appendChild(overlay);
+                slot.style.borderColor = '#ef4444';
+                okBtn.classList.remove('hidden');
+                okBtn.onclick = advanceTurn;
+            } else if (card.hasAntidote) {
+                sfxAntidote();
+                let msg = '';
+                if (cObj.clovers < appData.settings.potionCount) {
+                    cObj.clovers++;
+                    document.getElementById(`p${clicker}-clovers`).innerHTML = CLOVER_SVG.repeat(cObj.clovers);
+                    msg = '+1 CLOVER LIFE!';
+                } else {
+                    cObj.shield = true;
+                    refreshShieldBadges();
+                    msg = 'SHIELD ACTIVATED!';
+                }
+                content.innerHTML = `
+                    <div class="zoom-card flip-anim">
+                        ${buildCardInnerHTML(card, true)}
+                        <div class="antidote-overlay">${ANTIDOTE_SVG}<span style="font-size:1.2rem;">🧪 ANTIDOTE</span></div>
+                    </div>
+                    <h2 style="color:var(--gold); font-family:'Luckiest Guy',sans-serif; font-size:1.9rem; margin:8px 0 0 0;">${msg}</h2>`;
+                const ov = document.createElement('div');
+                ov.className = 'antidote-overlay';
+                ov.innerHTML = `${ANTIDOTE_SVG}<span>🧪</span>`;
+                slot.appendChild(ov);
+                slot.style.borderColor = '#eab308';
+                okBtn.classList.remove('hidden');
+                okBtn.onclick = advanceTurn;
+            } else {
+                sfxSafe();
+                content.innerHTML = `
+                    <div class="zoom-card flip-anim" style="opacity:0.85;">${buildCardInnerHTML(card, true)}</div>
+                    <h2 style="color:#22c55e; font-family:'Luckiest Guy',sans-serif; font-size:2rem; margin:8px 0 0 0;">${appData.settings.colorblindMode ? '✓ ' : ''}SAFE!</h2>`;
+                const safeDiv = document.createElement('div');
+                safeDiv.className = 'safe-overlay';
+                safeDiv.innerText = appData.settings.colorblindMode ? '✓ SAFE' : 'SAFE';
+                slot.appendChild(safeDiv);
+                slot.style.borderColor = '#22c55e';
+
+                if (appData.settings.enablePromptPopup) {
+                    document.getElementById('prompt-text').innerText = appData.settings.promptText || 'Read the word aloud!';
+                    promptBox.classList.remove('hidden');
+                    document.getElementById('btn-prompt-correct').onclick = advanceTurn;
+                    document.getElementById('btn-prompt-wrong').onclick = () => {
+                        sfxPoison();
+                        cObj.clovers = Math.max(0, cObj.clovers - 1);
+                        document.getElementById(`p${clicker}-clovers`).innerHTML = CLOVER_SVG.repeat(cObj.clovers);
+                        if (cObj.clovers <= 0) cObj.isEliminated = true;
+                        advanceTurn();
+                    };
+                } else {
+                    okBtn.classList.remove('hidden');
+                    okBtn.onclick = advanceTurn;
+                }
+            }
+        };
+    }
+
+    function checkWinner() {
+        const indicator = document.getElementById('turn-indicator');
+        let winner = 0;
+        if (gameState.p1.isEliminated && gameState.p2.isEliminated) {
+            indicator.innerText = 'GAME OVER — DRAW!';
+            gameState.phase = 'end';
+            stopTurnTimer();
+            document.getElementById('end-buttons').classList.remove('hidden');
+            return;
+        } else if (gameState.p1.isEliminated) {
+            winner = 2;
+        } else if (gameState.p2.isEliminated) {
+            winner = 1;
+        }
+
+        if (winner > 0) {
+            gameState.phase = 'end';
+            stopTurnTimer();
+            launchConfetti();
+            if (winner === 1) seriesScore.p1++;
+            else seriesScore.p2++;
+            document.getElementById('sb-p1-wins').innerText = seriesScore.p1;
+            document.getElementById('sb-p2-wins').innerText = seriesScore.p2;
+
+            const wName = winner === 1 ? appData.settings.p1Name : appData.settings.p2Name;
+            if (appData.settings.seriesMode === 'bo3' && (seriesScore.p1 >= 2 || seriesScore.p2 >= 2)) {
+                indicator.innerText = `🏆 ${wName} WINS THE SERIES!`;
+            } else {
+                indicator.innerText = `🎉 ${wName} WINS!`;
+            }
+            document.getElementById('end-buttons').classList.remove('hidden');
+        }
+    }
+
+    // Boot
+    initHomeAnimations();
+    loadAppData();
+</script>
+</body>
+</html>
