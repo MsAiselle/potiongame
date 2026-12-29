@@ -663,6 +663,61 @@
         }
         .item-card img { width: 58px; height: 58px; object-fit: contain; background: #fff; border-radius: 6px; }
 
+                /* Congratulations Podium */
+        .podium-wrap {
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            gap: 18px;
+            margin: 18px 0;
+            min-height: 220px;
+        }
+        .podium-col {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            min-width: 150px;
+            text-align: center;
+        }
+        .podium-name {
+            font-weight: 700;
+            font-size: 1.1rem;
+            margin-bottom: 4px;
+            word-break: break-word;
+        }
+        .podium-score {
+            font-size: 0.95rem;
+            color: #cbd5e1;
+            margin-bottom: 8px;
+        }
+        .podium-block {
+            width: 100%;
+            border-radius: 12px 12px 0 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Luckiest Guy', 'Fredoka', sans-serif;
+            padding: 12px 8px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.45);
+        }
+        .podium-1st {
+            height: 155px;
+            background: linear-gradient(180deg, #fde047 0%, #eab308 100%);
+            color: #422006;
+            border: 3px solid #fef9c3;
+            box-shadow: 0 0 28px rgba(251, 191, 36, 0.75);
+        }
+        .podium-2nd {
+            height: 112px;
+            background: linear-gradient(180deg, #e2e8f0 0%, #94a3b8 100%);
+            color: #0f172a;
+            border: 2px solid #f8fafc;
+        }
+        .podium-rank { font-size: 2rem; line-height: 1; }
+        .podium-label { font-size: 0.9rem; margin-top: 4px; letter-spacing: 0.5px; }
+
         @media (max-width: 980px) {
             #game-container { overflow-y: auto; height: auto; min-height: 100vh; }
             #setup-screen { flex-direction: column; flex: none; }
@@ -693,6 +748,7 @@
                 <span id="sb-series-label" style="color:var(--gold);">Bo3</span>
                 <span style="color:#94a3b8;">|</span>
                 <span class="score-p2"><span id="sb-p2-name">Team Two</span>: <span id="sb-p2-wins">0</span> <button class="btn-secondary btn-sm" style="padding:1px 6px; font-size:0.75rem;" onclick="adjustScore(2, 1)" title="Add Point">+</button> <button class="btn-secondary btn-sm" style="padding:1px 6px; font-size:0.75rem;" onclick="adjustScore(2, -1)" title="Minus Point">−</button></span>
+                <button class="btn-gold btn-sm" style="padding:2px 8px; font-size:0.72rem;" onclick="showPodium()" title="End Game & Show Podium">🏆 End</button>
             </div>
             <div id="turn-indicator" class="hidden"></div>
             <div id="timer-badge" class="hidden">⏱ 15s</div>
@@ -767,6 +823,7 @@
         <button id="btn-start-survival" class="hidden btn-success btn-sm" onclick="initSurvivalPhase()">Will You Survive This Round?</button>
         <div id="end-buttons" class="hidden" style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
             <button class="btn-gold btn-sm" onclick="resetBoard(false)">Next Round</button>
+            <button class="btn-success btn-sm" onclick="showPodium()">🏆 End Game & Podium</button>
             <button class="btn-secondary btn-sm" onclick="resetBoard(true)">Reset Series Score</button>
             <button class="btn-secondary btn-sm" onclick="openSettingsModal()">Setup & Sets</button>
         </div>
@@ -802,6 +859,19 @@
         </div>
         <div id="alert-buttons" style="display:flex; gap:10px; justify-content:center;">
             <button class="btn-gold" onclick="closeAlert()">OK</button>
+        </div>
+    </div>
+</div>
+
+<!-- Congratulations Podium Modal -->
+<div id="podium-modal" class="modal-backdrop hidden" style="z-index: 3000;">
+    <div class="modal-box" style="max-width:520px; text-align:center;">
+        <h3 id="podium-title" style="font-size:1.9rem; margin-bottom:4px;">🏆 Congratulations!</h3>
+        <div id="podium-subtitle" style="font-size:1rem; color:#fef08a; margin-bottom:6px;"></div>
+        <div id="podium-stage" class="podium-wrap"></div>
+        <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:12px;">
+            <button class="btn-gold" onclick="closePodium(); resetBoard(true);">🔄 New Series</button>
+            <button class="btn-secondary" onclick="closePodium();">Close</button>
         </div>
     </div>
 </div>
@@ -893,8 +963,10 @@
                     <label>Series Mode</label>
                     <select id="set-series-mode" onchange="updateSetting('seriesMode', this.value)">
                         <option value="bo3">Best of 3 Series (First to 2 Wins)</option>
-                        <option value="single">Single Round</option>
+                        <option value="single">Single Round (1 Round Only)</option>
+                        <option value="unlimited">Unlimited (Play Until You Stop)</option>
                     </select>
+                    <div id="series-mode-info" style="font-size:0.78rem; color:#94a3b8; line-height:1.3; margin-top:2px;"></div>
                 </div>
                 <div class="form-group">
                     <label>Accessibility & Audio</label>
@@ -1538,7 +1610,15 @@
         document.getElementById('p2-title').innerText = s.p2Name || 'Team Two';
         document.getElementById('sb-p1-name').innerText = s.p1Name || 'Team One';
         document.getElementById('sb-p2-name').innerText = s.p2Name || 'Team Two';
-        document.getElementById('sb-series-label').innerText = s.seriesMode === 'bo3' ? 'Best of 3' : 'Single';
+        const seriesLabelMap = { bo3: 'Best of 3', single: 'Single', unlimited: 'Unlimited' };
+        const seriesInfoMap = {
+            bo3: 'Play multiple rounds. First team to reach 2 wins takes the series trophy.',
+            single: 'Play 1 round only. The round winner takes the game immediately.',
+            unlimited: 'Keep playing as many rounds as you like. Click "🏆 End" on the scoreboard or "End Game & Podium" when ready to crown the winner.'
+        };
+        document.getElementById('sb-series-label').innerText = seriesLabelMap[s.seriesMode] || 'Best of 3';
+        const sInfoEl = document.getElementById('series-mode-info');
+        if (sInfoEl) sInfoEl.innerText = seriesInfoMap[s.seriesMode] || seriesInfoMap.bo3;
 
         const container = document.getElementById('game-container');
         container.className = s.background || 'bg-midnight';
@@ -2386,6 +2466,63 @@
             }
             document.getElementById('end-buttons').classList.remove('hidden');
         }
+    }
+
+    function showPodium() {
+        stopTurnTimer();
+        launchConfetti();
+        const p1Name = appData.settings.p1Name || 'Team One';
+        const p2Name = appData.settings.p2Name || 'Team Two';
+        const p1Score = seriesScore.p1;
+        const p2Score = seriesScore.p2;
+
+        const titleEl = document.getElementById('podium-title');
+        const subEl = document.getElementById('podium-subtitle');
+        const stageEl = document.getElementById('podium-stage');
+
+        if (p1Score === p2Score) {
+            titleEl.innerText = '🤝 It's a Tie!';
+            subEl.innerText = 'Both teams finished with the same score!';
+            stageEl.innerHTML = `
+                <div class="podium-col">
+                    <div class="podium-name" style="color:var(--p1-color)">${escapeHtml(p1Name)}</div>
+                    <div class="podium-score">${p1Score} pt${p1Score === 1 ? '' : 's'}</div>
+                    <div class="podium-block podium-1st"><span class="podium-rank">1st</span><span class="podium-label">TIED</span></div>
+                </div>
+                <div class="podium-col">
+                    <div class="podium-name" style="color:var(--p2-color)">${escapeHtml(p2Name)}</div>
+                    <div class="podium-score">${p2Score} pt${p2Score === 1 ? '' : 's'}</div>
+                    <div class="podium-block podium-1st"><span class="podium-rank">1st</span><span class="podium-label">TIED</span></div>
+                </div>`;
+        } else {
+            const p1Won = p1Score > p2Score;
+            const winName = p1Won ? p1Name : p2Name;
+            const winScore = p1Won ? p1Score : p2Score;
+            const winColor = p1Won ? 'var(--p1-color)' : 'var(--p2-color)';
+            const loseName = p1Won ? p2Name : p1Name;
+            const loseScore = p1Won ? p2Score : p1Score;
+            const loseColor = p1Won ? 'var(--p2-color)' : 'var(--p1-color)';
+
+            titleEl.innerText = '🏆 Congratulations!';
+            subEl.innerText = `${winName} wins the game!`;
+            stageEl.innerHTML = `
+                <div class="podium-col">
+                    <div class="podium-name" style="color:${loseColor}">${escapeHtml(loseName)}</div>
+                    <div class="podium-score">${loseScore} pt${loseScore === 1 ? '' : 's'}</div>
+                    <div class="podium-block podium-2nd"><span class="podium-rank">2nd</span><span class="podium-label">RUNNER-UP</span></div>
+                </div>
+                <div class="podium-col">
+                    <div style="font-size:1.8rem; margin-bottom:2px;">👑</div>
+                    <div class="podium-name" style="color:${winColor}; font-size:1.25rem;">${escapeHtml(winName)}</div>
+                    <div class="podium-score" style="color:var(--gold); font-weight:700;">${winScore} pt${winScore === 1 ? '' : 's'}</div>
+                    <div class="podium-block podium-1st"><span class="podium-rank">1st</span><span class="podium-label">WINNER</span></div>
+                </div>`;
+        }
+        document.getElementById('podium-modal').classList.remove('hidden');
+    }
+
+    function closePodium() {
+        document.getElementById('podium-modal').classList.add('hidden');
     }
 
     // Boot
